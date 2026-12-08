@@ -1,0 +1,57 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ livre.title }}{% endblock %}
+
+{% block body %}
+<article class="card">
+    <p><a href="{{ base_url }}livres">← Retour au catalogue</a></p>
+
+    <h1>{{ livre.title }}</h1>
+
+    <p class="muted">
+        Écrit par {{ livre.nom_auteur }}
+        · Publié le {{ livre.created_at }}
+    </p>
+
+    <p>{{ livre.content }}</p>
+
+    {# On remplace 'lecteur' par 'utilisateur' #}
+    {% if utilisateur and utilisateur.role == 'utilisateur' %}
+        <hr>
+
+        {% if lecture %}
+            {% if lecture.statut == 'en_cours' %}
+                <p>Vous êtes en train de lire ce livre.</p>
+
+                <form method="post"
+                      action="{{ base_url }}livres/{{ livre.id }}/terminer">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token }}">
+                    <button type="submit">Marquer comme terminé</button>
+                </form>
+            {% else %}
+                <p>Vous avez terminé ce livre.</p>
+            {% endif %}
+        {% else %}
+            <form method="post"
+                  action="{{ base_url }}livres/{{ livre.id }}/commencer">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token }}">
+                <button type="submit">Commencer la lecture</button>
+            </form>
+        {% endif %}
+    {% elseif not utilisateur %}
+        <p><a href="{{ base_url }}connexion">Connectez-vous pour commencer la lecture.</a></p>
+    {% endif %}
+
+    {# 'est_auteur' sera géré par le contrôleur, on garde le nom pour l'instant #}
+    {% if est_auteur %}
+        <hr>
+        <p>
+            <a href="{{ base_url }}livres/{{ livre.id }}/modifier">
+                Modifier ce livre
+            </a>
+        </p>
+    {% endif %}
+</article>
+{% endblock %}
