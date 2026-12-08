@@ -1,0 +1,71 @@
+
+{% extends 'layout.twig' %}
+
+{% block title %}{{ livre.title }}{% endblock %}
+
+{% block body %}
+<article class="card">
+    <p class="muted">
+        <a href="{{ base_url }}livres">← Retour au catalogue</a>
+    </p>
+
+    <h1>{{ livre.title }}</h1>
+
+    <p class="muted">Auteur : {{ livre.nom_auteur }}</p>
+
+    <div>
+        {{ livre.content }}
+    </div>
+
+    {% if utilisateur %}
+        {% if utilisateur.role == 'lecteur' %}
+            <hr>
+
+            {% if lecture %}
+                {% if lecture.statut == 'en_cours' %}
+                    <p class="alert alert-success">
+                        Vous êtes en train de lire ce livre.
+                    </p>
+
+                    <form method="post"
+                          action="{{ base_url }}livres/{{ livre.id }}/terminer">
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token }}">
+                        <button type="submit">
+                            Marquer comme terminé
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="alert alert-success">
+                        Vous avez terminé ce livre.
+                    </p>
+                {% endif %}
+            {% else %}
+                <form method="post"
+                      action="{{ base_url }}livres/{{ livre.id }}/commencer">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token }}">
+                    <button type="submit">
+                        Commencer la lecture
+                    </button>
+                </form>
+            {% endif %}
+        {% endif %}
+    {% else %}
+        <p>
+            <a href="{{ base_url }}connexion">
+                Connectez-vous pour commencer la lecture.
+            </a>
+        </p>
+    {% endif %}
+
+    {% if est_auteur %}
+        <hr>
+        <p>
+            <a href="{{ base_url }}livres/{{ livre.id }}/modifier">
+                Modifier ce livre
+            </a>
+        </p>
+    {% endif %}
+</article>
+{% endblock %}

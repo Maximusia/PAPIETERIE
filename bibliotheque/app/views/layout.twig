@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FlightPHP Skeleton{% endblock %}</title>
+    <style nonce="{{ csp_nonce }}">
+        :root {
+            color-scheme: dark;
+            --bg: #111111;
+            --panel: #1f1b18;
+            --panel-raised: #29221d;
+            --text: #ffffff;
+            --muted: #c2b8ae;
+            --accent: #d09a68;
+            --accent-strong: #b87945;
+            --border: #4a382b;
+            --focus: #f0bd8c;
+            --radius: 14px;
+            --shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(ellipse at top, #241b15 0, var(--bg) 42rem);
+            color: var(--text);
+            line-height: 1.65;
+            min-height: 100vh;
+        }
+        a { color: var(--accent); text-decoration: none; text-underline-offset: 0.2em; }
+        a:hover { color: var(--focus); text-decoration: underline; }
+        a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 3px solid var(--focus);
+            outline-offset: 3px;
+        }
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 1px solid var(--border);
+            padding: 0.85rem max(1.25rem, calc((100vw - 1100px) / 2));
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(25, 21, 18, 0.94);
+            backdrop-filter: blur(14px);
+        }
+        header .brand { color: var(--text); font-weight: 800; letter-spacing: 0.06em; }
+        header nav { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; font-size: 0.92rem; }
+        header nav > a, header nav > span { padding: 0.45rem 0.7rem; border-radius: 8px; }
+        header nav > a:hover { background: var(--panel-raised); text-decoration: none; }
+        header form { margin: 0; }
+        main { width: min(100% - 2rem, 1000px); margin: clamp(1.5rem, 4vw, 3rem) auto; }
+        .card {
+            background: linear-gradient(145deg, rgba(41, 34, 29, 0.96), rgba(31, 27, 24, 0.98));
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: clamp(1.15rem, 3vw, 2rem);
+            margin-bottom: 1.25rem;
+            box-shadow: var(--shadow);
+        }
+        h1, h2, h3 { line-height: 1.2; letter-spacing: -0.025em; }
+        h1 { margin: 0 0 0.8rem; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+        h2 { font-size: clamp(1.2rem, 2.5vw, 1.55rem); }
+        p { margin-top: 0.65rem; }
+        .muted { color: var(--muted); font-size: 0.94rem; }
+        ul.posts { list-style: none; padding: 0; margin: 0; }
+        ul.posts li { padding: 1.1rem 0; border-bottom: 1px solid var(--border); }
+        ul.posts li:last-child { border-bottom: none; }
+        ul.posts h2 { margin: 0 0 0.45rem; }
+        code { background: #111111; color: #f0bd8c; padding: 0.15rem 0.4rem; border-radius: 5px; font-size: 0.9em; }
+        label { display: block; margin: 1rem 0 0.4rem; font-weight: 650; }
+        input, textarea, select {
+            width: 100%;
+            padding: 0.75rem 0.9rem;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: #151311;
+            color: var(--text);
+            font: inherit;
+        }
+        textarea { min-height: 9rem; resize: vertical; }
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 2.75rem;
+            padding: 0.65rem 1rem;
+            border: 1px solid var(--accent-strong);
+            border-radius: 9px;
+            background: var(--accent-strong);
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 150ms ease, background 150ms ease, opacity 150ms ease;
+        }
+        button:hover:not(:disabled) { background: #ca8b57; transform: translateY(-1px); }
+        button:disabled { opacity: 0.65; cursor: wait; }
+        form button { margin-top: 1rem; }
+        hr { border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+        .alert { padding: 1rem 1.15rem; margin: 0 auto 1rem; width: min(100% - 2rem, 1000px); border-radius: 10px; border: 1px solid var(--border); }
+        .alert-success { background: #2e241c; color: #fff; }
+        .alert-error { background: #3b2922; color: #fff; border-color: #80513e; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+        .stat-card { margin-bottom: 0; }
+        .stat-card h2 { font-size: 2rem; margin: 0; color: var(--accent); }
+        .dashboard-list { list-style: none; padding: 0; }
+        .dashboard-list li { padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+        .dashboard-list li:last-child { border-bottom: none; }
+        .dashboard-book { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+        .dashboard-book:last-child { border-bottom: none; }
+        .dashboard-book h3 { margin-top: 0; }
+        @media (max-width: 700px) {
+            header { position: static; align-items: flex-start; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1rem; }
+            header nav { gap: 0.2rem; }
+            header nav > a, header nav > span { padding: 0.4rem 0.55rem; }
+            .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 480px) {
+            main { width: min(100% - 1.25rem, 1000px); margin: 1.25rem auto; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .card { padding: 1.1rem; }
+            .alert { width: min(100% - 1.25rem, 1000px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: 0.01ms !important; }
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <header>
+        <div class="brand">Ma Lecture</div>
+        <nav>
+            <a href="{{ base_url }}">Accueil</a>
+            <a href="{{ base_url }}posts">Posts</a>
+            <a href="{{ base_url }}livres">Livres</a>
+            <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
+
+            {% if utilisateur_connecte %}
+                <span>Bonjour, {{ utilisateur_connecte.nom }}</span>
+                <a href="{{ base_url }}profil">Mon profil</a>
+
+                <form method="post" action="{{ base_url }}deconnexion">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">Déconnexion</button>
+                </form>
+            {% else %}
+                <a href="{{ base_url }}inscription">Inscription</a>
+                <a href="{{ base_url }}connexion">Connexion</a>
+            {% endif %}
+        </nav>
+    </header>
+    {% if flash %}
+    <div
+        class="alert alert-{{ flash.type }}"
+        role="{{ flash.type == 'error' ? 'alert' : 'status' }}"
+        aria-live="{{ flash.type == 'error' ? 'assertive' : 'polite' }}"
+    >
+        {{ flash.message }}
+    </div>
+{% endif %}
+    <main>
+        {% block body %}{% endblock %}
+    </main>
+</body>
+</html>
