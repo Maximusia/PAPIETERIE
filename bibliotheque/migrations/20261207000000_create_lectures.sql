@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS lectures (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     id_lecteur INTEGER NOT NULL,
-    role_lecteur VARCHAR(50) NOT NULL DEFAULT 'utilisateur'
-        CHECK (role_lecteur = 'utilisateur'),
+    role_lecteur VARCHAR(50) NOT NULL DEFAULT 'lecteur'
+        CHECK (role_lecteur = 'lecteur'),
     id_livre INTEGER NOT NULL,
     statut VARCHAR(20) NOT NULL DEFAULT 'en_cours'
         CHECK (statut IN ('en_cours', 'termine')),
