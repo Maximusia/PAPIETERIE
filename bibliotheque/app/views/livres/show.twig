@@ -1,4 +1,3 @@
-
 {% extends 'layout.twig' %}
 
 {% block title %}{{ livre.title }}{% endblock %}
@@ -15,6 +14,14 @@
     </p>
 
     <p>{{ livre.content }}</p>
+
+    {% if livre.fichier_livre %}
+        <p>
+            <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">
+                Télécharger le livre en PDF
+            </a>
+        </p>
+    {% endif %}
 
     {% if utilisateur and utilisateur.role == 'lecteur' %}
         <hr>

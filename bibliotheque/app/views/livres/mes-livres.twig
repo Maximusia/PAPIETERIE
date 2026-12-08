@@ -1,0 +1,42 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mes livres{% endblock %}
+
+{% block body %}
+<section class="card">
+    <h1>Mes livres publiés</h1>
+    <p class="muted">Gérez ici les livres dont vous êtes l’auteur.</p>
+    <p><a href="{{ base_url }}livres/nouveau">+ Publier un nouveau livre</a></p>
+</section>
+
+<section class="card">
+    {% if livres %}
+        <ul class="posts">
+            {% for livre in livres %}
+                <li>
+                    <h2>
+                        <a href="{{ base_url }}livres/{{ livre.id }}">
+                            {{ livre.title }}
+                        </a>
+                    </h2>
+                    {% if livre.content %}
+                        <p>{{ livre.content|slice(0, 180) }}{% if livre.content|length > 180 %}…{% endif %}</p>
+                    {% endif %}
+                    <p class="muted">
+                        Publié le {{ livre.created_at }}
+                        {% if livre.fichier_livre %} · PDF disponible{% else %} · Aucun PDF{% endif %}
+                    </p>
+                    <p>
+                        <a href="{{ base_url }}livres/{{ livre.id }}/modifier">Modifier</a>
+                        {% if livre.fichier_livre %}
+                            · <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">Télécharger</a>
+                        {% endif %}
+                    </p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Vous n’avez encore publié aucun livre.</p>
+    {% endif %}
+</section>
+{% endblock %}

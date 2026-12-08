@@ -138,8 +138,12 @@
         <div class="brand">Ma Lecture</div>
         <nav>
             <a href="{{ base_url }}">Accueil</a>
-            <a href="{{ base_url }}posts">Posts</a>
             <a href="{{ base_url }}livres">Livres</a>
+
+            {% if utilisateur_connecte and utilisateur_connecte.role == 'auteur' %}
+                <a href="{{ base_url }}mes-livres">Mes livres</a>
+            {% endif %}
+
             <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
 
             {% if utilisateur_connecte %}
