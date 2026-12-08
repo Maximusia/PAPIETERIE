@@ -15,6 +15,7 @@ use App\Controller\LivreController;
 use App\Controller\LivrePageController;
 use App\Controller\DashboardController;
 use App\Controller\ProfilController;
+use App\Controller\DemandeAuteurController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -41,6 +42,15 @@ $router->group('', function (Router $router) use ($config) {
 $router->get('/profil', [ProfilController::class, 'index']);
 
 $router->post('/profil/modifier', [ProfilController::class, 'modifier']);
+$router->get(
+    '/demande-auteur',
+    [DemandeAuteurController::class, 'index']
+);
+
+$router->post(
+    '/demande-auteur',
+    [DemandeAuteurController::class, 'envoyer']
+);
 
 $router->post(
     '/profil/mot-de-passe',

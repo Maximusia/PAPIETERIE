@@ -1,0 +1,48 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Demande pour devenir auteur{% endblock %}
+
+{% block body %}
+<div class="container">
+    <h1>Devenir auteur</h1>
+
+    {% if demande %}
+        <p>
+            État de votre dernière demande :
+            <strong>
+                {% if demande.statut == 'en_attente' %}
+                    En attente
+                {% elseif demande.statut == 'acceptee' %}
+                    Acceptée
+                {% else %}
+                    Refusée
+                {% endif %}
+            </strong>
+        </p>
+
+        <p>Demandée le : {{ demande.date_demande }}</p>
+
+        {% if demande.statut == 'en_attente' %}
+            <p>Votre demande sera examinée par un administrateur.</p>
+        {% elseif demande.statut == 'acceptee' %}
+            <p>Votre demande a été acceptée. Déconnectez-vous puis reconnectez-vous pour actualiser votre rôle.</p>
+        {% else %}
+            <p>Votre demande a été refusée. Vous pouvez en envoyer une nouvelle.</p>
+        {% endif %}
+    {% endif %}
+
+    {% if not demande or demande.statut == 'refusee' %}
+        <form method="post" action="/demande-auteur">
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token }}"
+            >
+
+            <button type="submit">
+                Envoyer une demande
+            </button>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}
