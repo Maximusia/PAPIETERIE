@@ -217,4 +217,109 @@ class ProfilController
 
         $this->app->redirect('/profil');
     }
+
+    public function supprimerCompte(): void
+    {
+        $user = $this->utilisateur();
+
+        if (!$user) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $this->verifierCsrf();
+
+        $data = $this->app->request()->data;
+        $motDePasse = (string) ($data->mot_de_passe ?? '');
+
+        $compte = $this->db->runQuery(
+            'SELECT mot_de_passe FROM utilisateurs WHERE id = ?',
+            [(int) $user['id']]
+        )->fetch();
+
+        if (
+            !$compte
+            || empty($compte['mot_de_passe'])
+            || !password_verify($motDePasse, $compte['mot_de_passe'])
+        ) {
+            $this->definirMessage(
+                'error',
+                'Mot de passe incorrect. Le compte n’a pas été supprimé.'
+            );
+            $this->app->redirect('/profil');
+            return;
+        }
+
+        $livres = $this->db->runQuery(
+            'SELECT fichier_livre FROM livres WHERE id_auteur = ?',
+            [(int) $user['id']]
+        )->fetchAll();
+
+        $cheminsPdf = [];
+        foreach ($livres as $livre) {
+            if (!empty($livre['fichier_livre'])) {
+                $cheminsPdf[] = (string) $livre['fichier_livre'];
+            }
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $this->db->runQuery(
+                'DELETE FROM lectures WHERE id_lecteur = ?',
+                [(int) $user['id']]
+            );
+            $this->db->runQuery(
+                'DELETE FROM livres WHERE id_auteur = ?',
+                [(int) $user['id']]
+            );
+
+            $stmt = $this->db->runQuery(
+                'DELETE FROM utilisateurs WHERE id = ?',
+                [(int) $user['id']]
+            );
+
+            if ($stmt->rowCount() !== 1) {
+                throw new \RuntimeException('Compte introuvable.');
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            $this->definirMessage(
+                'error',
+                'Une erreur est survenue. Le compte n’a pas été supprimé.'
+            );
+            $this->app->redirect('/profil');
+            return;
+        }
+
+        foreach ($cheminsPdf as $cheminPdf) {
+            $this->supprimerPdf($cheminPdf);
+        }
+
+        $this->session->clear();
+        $this->session->regenerate(true);
+        $this->session->commit();
+
+        $this->app->redirect('/connexion');
+    }
+
+    private function supprimerPdf(string $cheminPdf): void
+    {
+        if (strncmp($cheminPdf, 'storage/livres/', 15) !== 0) {
+            return;
+        }
+
+        $projectRoot = dirname(__DIR__, 2);
+        $fullPath = $projectRoot . DIRECTORY_SEPARATOR
+            . str_replace('/', DIRECTORY_SEPARATOR, $cheminPdf);
+
+        if (is_file($fullPath)) {
+            unlink($fullPath);
+        }
+    }
 }

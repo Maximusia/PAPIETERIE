@@ -1,4 +1,3 @@
-
 {% extends 'layout.twig' %}
 
 {% block title %}
@@ -17,7 +16,7 @@
         </div>
     {% endif %}
 
-    <form id="livre-form" method="post" action="{{ base_url }}{{ action|trim('/') }}">
+    <form id="livre-form" method="post" action="{{ base_url }}{{ action|trim('/') }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
         <label for="title">Titre</label>
@@ -32,6 +31,21 @@
 
         <label for="content">Contenu / Description</label>
         <textarea id="content" name="content" rows="10">{{ livre.content|default('') }}</textarea>
+
+        <label for="fichier_livre">Fichier du livre (PDF, 10 Mo maximum)</label>
+        <input
+            type="file"
+            id="fichier_livre"
+            name="fichier_livre"
+            accept="application/pdf,.pdf"
+        >
+
+        {% if livre and livre.fichier_livre %}
+            <p class="muted">
+                Fichier actuel :
+                <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">Télécharger le PDF</a>
+            </p>
+        {% endif %}
 
         <button type="submit" id="submit-button">
             {% if livre %}Enregistrer les modifications{% else %}Créer le livre{% endif %}

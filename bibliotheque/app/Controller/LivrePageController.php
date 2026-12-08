@@ -7,6 +7,8 @@ namespace App\Controller;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use flight\net\UploadedFile;
+use RuntimeException;
 
 class LivrePageController
 {
@@ -185,10 +187,24 @@ class LivrePageController
             return;
         }
 
+        try {
+            $fichierLivre = $this->enregistrerFichierLivre();
+        } catch (RuntimeException $e) {
+            $this->app->render('livres/form', [
+                'livre' => [
+                    'title' => $title,
+                    'content' => $content
+                ],
+                'action' => '/livres',
+                'erreur' => $e->getMessage()
+            ]);
+            return;
+        }
+
         $this->db->runQuery(
-            'INSERT INTO livres (title, id_auteur, role_auteur, content)
-             VALUES (?, ?, ?, ?)',
-            [$title, (int) $user['id'], 'auteur', $content]
+            'INSERT INTO livres (title, id_auteur, role_auteur, content, fichier_livre)
+             VALUES (?, ?, ?, ?, ?)',
+            [$title, (int) $user['id'], 'auteur', $content, $fichierLivre]
         );
 
         $this->definirMessage('success', 'Le livre a été créé avec succès.');
@@ -242,24 +258,47 @@ class LivrePageController
             return;
         }
 
+        $livreActuel = $this->db->runQuery(
+            'SELECT fichier_livre FROM livres WHERE id = ? AND id_auteur = ?',
+            [(int) $id, (int) $user['id']]
+        )->fetch();
+
+        if (!$livreActuel) {
+            $this->app->halt(404, 'Livre introuvable.');
+            return;
+        }
+
+        try {
+            $nouveauFichier = $this->enregistrerFichierLivre();
+        } catch (RuntimeException $e) {
+            $livreActuel['title'] = $title;
+            $livreActuel['content'] = $content;
+            $livreActuel['id'] = (int) $id;
+
+            $this->app->render('livres/form', [
+                'livre' => $livreActuel,
+                'action' => '/livres/' . (int) $id . '/modifier',
+                'erreur' => $e->getMessage()
+            ]);
+            return;
+        }
+
+        $ancienFichier = !empty($livreActuel['fichier_livre'])
+            ? (string) $livreActuel['fichier_livre']
+            : null;
+        $fichierLivre = $nouveauFichier ?? $ancienFichier;
+
         $stmt = $this->db->runQuery(
             'UPDATE livres
-             SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP
+             SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP, fichier_livre = ?
              WHERE id = ? AND id_auteur = ?',
-            [$title, $content, (int) $id, (int) $user['id']]
+            [$title, $content, $fichierLivre, (int) $id, (int) $user['id']]
         );
 
-        if ($stmt->rowCount() === 0) {
-            $exists = $this->db->runQuery(
-                'SELECT id FROM livres WHERE id = ? AND id_auteur = ?',
-                [(int) $id, (int) $user['id']]
-            )->fetch();
-
-            if (!$exists) {
-                $this->app->halt(404, 'Livre introuvable.');
-                return;
-            }
+        if ($nouveauFichier !== null && $ancienFichier !== null) {
+            $this->supprimerFichierLivre($ancienFichier);
         }
+
         $this->definirMessage('success', 'Le livre a été modifié avec succès.');
         $this->app->redirect('/livres/' . (int) $id);
     }
@@ -278,6 +317,16 @@ class LivrePageController
             return;
         }
 
+        $livre = $this->db->runQuery(
+            'SELECT fichier_livre FROM livres WHERE id = ? AND id_auteur = ?',
+            [(int) $id, (int) $user['id']]
+        )->fetch();
+
+        if (!$livre) {
+            $this->app->halt(404, 'Livre introuvable.');
+            return;
+        }
+
         $stmt = $this->db->runQuery(
             'DELETE FROM livres WHERE id = ? AND id_auteur = ?',
             [(int) $id, (int) $user['id']]
@@ -287,6 +336,11 @@ class LivrePageController
             $this->app->halt(404, 'Livre introuvable.');
             return;
         }
+
+        $this->supprimerFichierLivre(
+            !empty($livre['fichier_livre']) ? (string) $livre['fichier_livre'] : null
+        );
+
         $this->definirMessage('success', 'Le livre a été supprimé avec succès.');
         $this->app->redirect('/livres');
     }
@@ -377,6 +431,63 @@ class LivrePageController
         $this->app->redirect('/livres/' . (int) $id);
     }
 
+    public function mesLivres(): void
+    {
+        $user = $this->exigerAuteur();
+        if ($user === null) {
+            return;
+        }
+
+        $livres = $this->db->runQuery(
+            'SELECT id, title, content, fichier_livre, created_at, updated_at
+             FROM livres
+             WHERE id_auteur = ?
+             ORDER BY created_at DESC, id DESC',
+            [(int) $user['id']]
+        )->fetchAll();
+
+        $this->app->render('livres/mes-livres', [
+            'livres' => $livres,
+            'utilisateur' => $user
+        ]);
+    }
+
+    public function telecharger($id): void
+    {
+        $livre = $this->db->runQuery(
+            'SELECT title, fichier_livre FROM livres WHERE id = ?',
+            [(int) $id]
+        )->fetch();
+
+        if (!$livre || empty($livre['fichier_livre'])) {
+            $this->app->halt(404, 'Fichier introuvable.');
+            return;
+        }
+
+        $relativePath = (string) $livre['fichier_livre'];
+        if (strncmp($relativePath, 'storage/livres/', 15) !== 0) {
+            $this->app->halt(404, 'Fichier introuvable.');
+            return;
+        }
+
+        $projectRoot = dirname(__DIR__, 2);
+        $fullPath = $projectRoot . DIRECTORY_SEPARATOR
+            . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+
+        if (!is_file($fullPath)) {
+            $this->app->halt(404, 'Fichier introuvable.');
+            return;
+        }
+
+        $filename = preg_replace('/[^a-zA-Z0-9._-]+/', '-', (string) $livre['title']);
+        $filename = trim((string) $filename, '-');
+        if ($filename === '') {
+            $filename = 'livre';
+        }
+
+        $this->app->response()->downloadFile($fullPath, $filename . '.pdf');
+    }
+
     private function definirMessage(string $type, string $message): void
     {
         $this->session->set('flash', [
@@ -396,5 +507,77 @@ class LivrePageController
             'titre' => $titre,
             'message' => $message
         ]);
+    }
+
+    private function enregistrerFichierLivre(): ?string
+    {
+        $files = $this->app->request()->getUploadedFiles();
+        if (!isset($files['fichier_livre'])) {
+            return null;
+        }
+
+        $file = $files['fichier_livre'];
+        if (!($file instanceof UploadedFile)) {
+            throw new RuntimeException('Veuillez sélectionner un seul fichier PDF.');
+        }
+
+        if ($file->getError() !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('Le téléversement du fichier a échoué.');
+        }
+
+        if ($file->getSize() > 10 * 1024 * 1024) {
+            throw new RuntimeException('Le fichier PDF ne doit pas dépasser 10 Mo.');
+        }
+
+        $extension = strtolower(pathinfo($file->getClientFilename(), PATHINFO_EXTENSION));
+        $mime = mime_content_type($file->getTempName());
+        if ($extension !== 'pdf' || $mime !== 'application/pdf') {
+            throw new RuntimeException('Le fichier doit être au format PDF.');
+        }
+
+        $projectRoot = dirname(__DIR__, 2);
+        $directory = $projectRoot . DIRECTORY_SEPARATOR . 'storage'
+            . DIRECTORY_SEPARATOR . 'livres';
+
+        if (!is_dir($directory) && !mkdir($directory, 0775, true)) {
+            throw new RuntimeException('Impossible de créer le dossier de stockage.');
+        }
+
+        $relativePath = 'storage/livres/' . bin2hex(random_bytes(16)) . '.pdf';
+        $oldWorkingDirectory = getcwd();
+
+        if ($oldWorkingDirectory !== false) {
+            chdir($projectRoot);
+        }
+
+        try {
+            $file->moveTo($relativePath);
+        } catch (\Throwable $e) {
+            if ($oldWorkingDirectory !== false) {
+                chdir($oldWorkingDirectory);
+            }
+            throw new RuntimeException('Impossible d’enregistrer le fichier PDF.');
+        }
+
+        if ($oldWorkingDirectory !== false) {
+            chdir($oldWorkingDirectory);
+        }
+
+        return $relativePath;
+    }
+
+    private function supprimerFichierLivre(?string $relativePath): void
+    {
+        if (!$relativePath || strncmp($relativePath, 'storage/livres/', 15) !== 0) {
+            return;
+        }
+
+        $projectRoot = dirname(__DIR__, 2);
+        $fullPath = $projectRoot . DIRECTORY_SEPARATOR
+            . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+
+        if (is_file($fullPath)) {
+            unlink($fullPath);
+        }
     }
 }

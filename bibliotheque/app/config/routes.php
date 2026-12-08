@@ -31,6 +31,7 @@ $router->group('', function (Router $router) use ($config) {
     $router->get('/livres', [LivrePageController::class, 'index']);
     $router->get('/livres/nouveau', [LivrePageController::class, 'createPage']);
     $router->post('/livres', [LivrePageController::class, 'store']);
+    $router->get('/mes-livres', [LivrePageController::class, 'mesLivres']);
     $router->get('/livres/@id:[0-9]+', [LivrePageController::class, 'show']);
     $router->get('/livres/@id:[0-9]+/modifier', [LivrePageController::class, 'editPage']);
     $router->post('/livres/@id:[0-9]+/modifier', [LivrePageController::class, 'update']);
