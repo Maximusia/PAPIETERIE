@@ -15,6 +15,7 @@ use App\Controller\LivreController;
 use App\Controller\LivrePageController;
 use App\Controller\DashboardController;
 use App\Controller\ProfilController;
+use App\Controller\AdminDemandeAuteurController;
 use App\Controller\DemandeAuteurController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
@@ -42,25 +43,16 @@ $router->group('', function (Router $router) use ($config) {
 $router->get('/profil', [ProfilController::class, 'index']);
 
 $router->post('/profil/modifier', [ProfilController::class, 'modifier']);
-$router->get(
-    '/demande-auteur',
-    [DemandeAuteurController::class, 'index']
-);
+$router->get('/demande-auteur', [DemandeAuteurController::class, 'index']);
 
-$router->post(
-    '/demande-auteur',
-    [DemandeAuteurController::class, 'envoyer']
-);
+$router->post('/demande-auteur', [DemandeAuteurController::class, 'envoyer']);
 
-$router->post(
-    '/profil/mot-de-passe',
-    [ProfilController::class, 'modifierMotDePasse']
-);
+$router->post('/profil/mot-de-passe', [ProfilController::class, 'modifierMotDePasse']);
 
-$router->post(
-    '/livres/@id:[0-9]+/terminer',
-    [LivrePageController::class, 'terminer']
-);
+$router->post( '/livres/@id:[0-9]+/terminer', [LivrePageController::class, 'terminer']);
+
+$router->get('/admin/demandes-auteur', [AdminDemandeAuteurController::class, 'index']);
+$router->post('/admin/demandes-auteur/@id:[0-9]+', [AdminDemandeAuteurController::class, 'decision']);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {

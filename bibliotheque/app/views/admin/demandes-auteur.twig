@@ -1,0 +1,63 @@
+
+{% extends 'layout.twig' %}
+
+{% block title %}Administration des demandes{% endblock %}
+
+{% block body %}
+<div class="container">
+    <h1>Demandes pour devenir auteur</h1>
+
+    {% if demandes is empty %}
+        <p>Aucune demande en attente.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Date de demande</th>
+                    <th>Décision</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for demande in demandes %}
+                    <tr>
+                        <td>{{ demande.nom }}</td>
+                        <td>{{ demande.email }}</td>
+                        <td>{{ demande.date_demande }}</td>
+                        <td>
+                            <form
+                                method="post"
+                                action="/admin/demandes-auteur/{{ demande.id }}"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token }}"
+                                >
+
+                                <button
+                                    type="submit"
+                                    name="decision"
+                                    value="acceptee"
+                                >
+                                    Accepter
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    name="decision"
+                                    value="refusee"
+                                >
+                                    Refuser
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}
