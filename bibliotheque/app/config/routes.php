@@ -10,12 +10,47 @@
 
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\UtilisateurController;
+use App\Controller\LivreController;
+use App\Controller\LivrePageController;
+use App\Controller\DashboardController;
+use App\Controller\ProfilController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
+    $router->get('/inscription', [UtilisateurController::class, 'registerPage']);
+    $router->post('/inscription', [UtilisateurController::class, 'registerSubmit']);
+    $router->get('/connexion', [UtilisateurController::class, 'loginPage']);
+    $router->post('/connexion', [UtilisateurController::class, 'loginSubmit']);
+    $router->post('/deconnexion', [UtilisateurController::class, 'logoutSubmit']);
+    $router->get('/livres', [LivrePageController::class, 'index']);
+    $router->get('/livres/nouveau', [LivrePageController::class, 'createPage']);
+    $router->post('/livres', [LivrePageController::class, 'store']);
+    $router->get('/livres/@id:[0-9]+', [LivrePageController::class, 'show']);
+    $router->get('/livres/@id:[0-9]+/modifier', [LivrePageController::class, 'editPage']);
+    $router->post('/livres/@id:[0-9]+/modifier', [LivrePageController::class, 'update']);
+    $router->post('/livres/@id:[0-9]+/supprimer', [LivrePageController::class, 'delete']);
+    $router->get('/tableau-de-bord', [DashboardController::class, 'index']);
+    $router->post(
+    '/livres/@id:[0-9]+/commencer',
+    [LivrePageController::class, 'commencer']
+);
+$router->get('/profil', [ProfilController::class, 'index']);
+
+$router->post('/profil/modifier', [ProfilController::class, 'modifier']);
+
+$router->post(
+    '/profil/mot-de-passe',
+    [ProfilController::class, 'modifierMotDePasse']
+);
+
+$router->post(
+    '/livres/@id:[0-9]+/terminer',
+    [LivrePageController::class, 'terminer']
+);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
@@ -25,6 +60,16 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
+            $router->get('/utilisateurs', [UtilisateurController::class, 'apiIndex']);
+            $router->post('/utilisateurs', [UtilisateurController::class, 'store']);
+            $router->post('/login', [UtilisateurController::class, 'login']);
+            $router->get('/me', [UtilisateurController::class, 'me']);
+            $router->post('/logout', [UtilisateurController::class, 'logout']);
+            $router->get('/livres',[LivreController::class, 'apiIndex']);
+            $router->post('/livres',[LivreController::class, 'store']);
+            $router->put('/livres/@id:[0-9]+',[LivreController::class, 'update']);
+            $router->delete('/livres/@id:[0-9]+',[LivreController::class, 'delete']);
+            $router->get('/livres/@id:[0-9]+', [LivreController::class, 'apiShow']);
         });
     }
 }, [SecurityHeadersMiddleware::class]);

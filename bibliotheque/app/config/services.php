@@ -83,14 +83,7 @@ $twig->addGlobal('app_env', $config->env());
 // Always trailing slash so {{ base_url }}posts joins correctly under subpaths
 $twig->addGlobal('base_url', $config->baseUrl());
 
-// Map Flight render → Twig (single documented view path)
-$app->map('render', function (string $template, array $data = []) use ($app, $twig) {
-    // Allow "welcome" or "welcome.twig"
-    if (substr($template, -5) !== '.twig') {
-        $template .= '.twig';
-    }
-    $app->response()->write($twig->render($template, $data));
-});
+
 
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
@@ -108,6 +101,42 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+// Map Flight render → Twig (single documented view path)
+
+$app->map('render', function (string $template, array $data = []) use ($app, $twig, $session) {
+    if (substr($template, -5) !== '.twig') {
+        $template .= '.twig';
+    }
+
+    $data['utilisateur_connecte'] = $session->get('utilisateur');
+    $flash = $session->get('flash');
+
+    if (is_array($flash)) {
+        $data['flash'] = $flash;
+        $session->delete('flash');
+        $session->commit();
+    }
+    $csrfToken = $session->get('csrf_token');
+
+    if (!is_string($csrfToken) || $csrfToken === '') {
+        $csrfToken = bin2hex(random_bytes(32));
+        $session->set('csrf_token', $csrfToken);
+        $session->commit();
+    }
+
+    $data['csrf_token'] = $csrfToken;
+    $app->response()->write($twig->render($template, $data));
+});
+
+$app->map('notFound', function () use ($app) {
+    $app->response()->status(404);
+
+    $app->render('errors/error', [
+        'code' => 404,
+        'titre' => 'Page introuvable',
+        'message' => 'La page demandée n’existe pas ou a été déplacée.'
+    ]);
+});
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
