@@ -1,0 +1,163 @@
+
+{% extends 'layout.twig' %}
+
+{% block title %}Mon tableau de bord{% endblock %}
+
+{% block body %}
+
+<h1>Mon tableau de bord</h1>
+
+<p class="muted">
+    Bienvenue {{ utilisateur.nom }}.
+</p>
+
+{% if type_dashboard == 'auteur' %}
+
+    <h2>Statistiques de mes livres</h2>
+
+    <section class="dashboard-grid">
+        <article class="card stat-card">
+            <p class="muted">Livres publiés</p>
+            <h2>{{ nombre_livres }}</h2>
+        </article>
+
+        <article class="card stat-card">
+            <p class="muted">Lecteurs de mes livres</p>
+            <h2>{{ nombre_lecteurs }}</h2>
+        </article>
+
+        <article class="card stat-card">
+            <p class="muted">Lectures en cours</p>
+            <h2>{{ nombre_en_cours }}</h2>
+        </article>
+
+        <article class="card stat-card">
+            <p class="muted">Lectures terminées</p>
+            <h2>{{ nombre_terminees }}</h2>
+        </article>
+    </section>
+
+    <section class="card">
+        <h2>Mon livre le plus lu</h2>
+
+        {% if livre_plus_lu and livre_plus_lu.nombre_lecteurs > 0 %}
+            <h3>{{ livre_plus_lu.title }}</h3>
+            <p>
+                {{ livre_plus_lu.nombre_lecteurs }} lecteur(s)
+            </p>
+        {% else %}
+            <p class="muted">
+                Aucun lecteur n'a encore commencé tes livres.
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <h2>Statistiques par livre</h2>
+
+        {% if statistiques_livres %}
+            {% for livre in statistiques_livres %}
+                <div class="dashboard-book">
+                    <h3>
+                        <a href="{{ base_url }}livres/{{ livre.id }}">
+                            {{ livre.title }}
+                        </a>
+                    </h3>
+
+                    <p>
+                        Lecteurs : {{ livre.nombre_lecteurs }}
+                    </p>
+                    <p>
+                        En cours : {{ livre.lectures_en_cours }}
+                    </p>
+                    <p>
+                        Terminées : {{ livre.lectures_terminees }}
+                    </p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>Tu n'as pas encore publié de livre.</p>
+        {% endif %}
+    </section>
+
+    <p>
+        <a href="{{ base_url }}livres/nouveau">
+            Ajouter un livre
+        </a>
+    </p>
+
+{% elseif type_dashboard == 'lecteur' %}
+
+    <h2>Mes statistiques de lecture</h2>
+
+    <section class="dashboard-grid">
+        <article class="card stat-card">
+            <p class="muted">Total des lectures</p>
+            <h2>{{ total_lectures }}</h2>
+        </article>
+
+        <article class="card stat-card">
+            <p class="muted">En cours</p>
+            <h2>{{ nombre_en_cours }}</h2>
+        </article>
+
+        <article class="card stat-card">
+            <p class="muted">Terminées</p>
+            <h2>{{ nombre_terminees }}</h2>
+        </article>
+
+        <article class="card stat-card">
+            <p class="muted">Progression</p>
+            <h2>{{ taux_termine }} %</h2>
+        </article>
+    </section>
+
+    <section class="card">
+        <h2>Mes lectures en cours</h2>
+
+        {% if livres_en_cours %}
+            {% for livre in livres_en_cours %}
+                <div class="dashboard-book">
+                    <h3>
+                        <a href="{{ base_url }}livres/{{ livre.id }}">
+                            {{ livre.title }}
+                        </a>
+                    </h3>
+                    <p class="muted">
+                        Auteur : {{ livre.nom_auteur }}
+                    </p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted">
+                Tu n'as aucun livre en cours de lecture.
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <h2>Mes livres terminés</h2>
+
+        {% if livres_termines %}
+            {% for livre in livres_termines %}
+                <div class="dashboard-book">
+                    <h3>
+                        <a href="{{ base_url }}livres/{{ livre.id }}">
+                            {{ livre.title }}
+                        </a>
+                    </h3>
+                    <p class="muted">
+                        Auteur : {{ livre.nom_auteur }}
+                    </p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted">
+                Tu n'as pas encore terminé de livre.
+            </p>
+        {% endif %}
+    </section>
+
+{% endif %}
+
+{% endblock %}

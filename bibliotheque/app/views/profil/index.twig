@@ -1,0 +1,93 @@
+
+{% extends 'layout.twig' %}
+
+{% block title %}Mon profil{% endblock %}
+
+{% block body %}
+
+<h1>Mon profil</h1>
+
+<section class="card">
+    <h2>Informations personnelles</h2>
+
+    <form method="post" action="{{ base_url }}profil/modifier">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token }}">
+
+        <label for="nom">Nom</label>
+        <input
+            type="text"
+            id="nom"
+            name="nom"
+            value="{{ profil.nom }}"
+            required
+        >
+
+        <label for="email">Adresse email</label>
+        <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{ profil.email }}"
+            required
+        >
+
+        <label>Rôle</label>
+        <p class="muted">{{ profil.role }}</p>
+
+        <button type="submit">Enregistrer les modifications</button>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Modifier mon mot de passe</h2>
+
+    <form method="post" action="{{ base_url }}profil/mot-de-passe">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token }}">
+
+        <label for="ancien_mot_de_passe">
+            Ancien mot de passe
+        </label>
+        <input
+            type="password"
+            id="ancien_mot_de_passe"
+            name="ancien_mot_de_passe"
+            required
+        >
+
+        <label for="nouveau_mot_de_passe">
+            Nouveau mot de passe
+        </label>
+        <input
+            type="password"
+            id="nouveau_mot_de_passe"
+            name="nouveau_mot_de_passe"
+            minlength="8"
+            required
+        >
+
+        <label for="confirmation">
+            Confirmer le nouveau mot de passe
+        </label>
+        <input
+            type="password"
+            id="confirmation"
+            name="confirmation"
+            minlength="8"
+            required
+        >
+
+        <button type="submit">Modifier le mot de passe</button>
+    </form>
+</section>
+
+<p>
+    <a href="{{ base_url }}tableau-de-bord">
+        Retour au tableau de bord
+    </a>
+</p>
+
+{% endblock %}

@@ -1,0 +1,84 @@
+
+{% extends 'layout.twig' %}
+
+{% block title %}
+    {% if livre %}Modifier un livre{% else %}Ajouter un livre{% endif %}
+{% endblock %}
+
+{% block body %}
+<section class="card">
+    <h1>
+        {% if livre %}Modifier le livre{% else %}Ajouter un livre{% endif %}
+    </h1>
+
+    {% if erreur is defined %}
+        <div class="alert alert-error" role="alert">
+            {{ erreur }}
+        </div>
+    {% endif %}
+
+    <form id="livre-form" method="post" action="{{ base_url }}{{ action|trim('/') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="title">Titre</label>
+        <input
+            type="text"
+            id="title"
+            name="title"
+            value="{{ livre.title|default('') }}"
+            maxlength="255"
+            required
+        >
+
+        <label for="content">Contenu / Description</label>
+        <textarea id="content" name="content" rows="10">{{ livre.content|default('') }}</textarea>
+
+        <button type="submit" id="submit-button">
+            {% if livre %}Enregistrer les modifications{% else %}Créer le livre{% endif %}
+        </button>
+
+        <span id="form-status" class="muted" role="status" aria-live="polite"></span>
+
+        <a href="{{ base_url }}livres">Annuler</a>
+    </form>
+</section>
+{% endblock %}
+
+{% block head %}
+<script nonce="{{ csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('livre-form');
+
+    if (!form) {
+        return;
+    }
+
+    let submitted = false;
+
+    form.addEventListener('submit', function (event) {
+        if (submitted) {
+            event.preventDefault();
+            return;
+        }
+
+        if (!form.checkValidity()) {
+            return;
+        }
+
+        submitted = true;
+
+        const button = document.getElementById('submit-button');
+        const status = document.getElementById('form-status');
+
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Enregistrement...';
+        }
+
+        if (status) {
+            status.textContent = 'Veuillez patienter...';
+        }
+    });
+});
+</script>
+{% endblock %}
