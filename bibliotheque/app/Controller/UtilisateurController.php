@@ -120,6 +120,8 @@ class UtilisateurController
             'demande_auteur' => $roleDemande === 'auteur'
         ]);
 
+        $this->session->set('nouvel_inscrit', true);
+
         $this->session->delete('csrf_token');
         $this->session->commit();
 
@@ -190,7 +192,7 @@ class UtilisateurController
             'role' => $utilisateur['role']
         ]);
 
-        $this->session->delete('csrf_token');
+        $this->session->delete('nouvel_inscrit');
         $this->session->commit();
 
         $this->app->redirect('/');
@@ -212,6 +214,7 @@ class UtilisateurController
             return;
         }
 
+        $this->session->delete('nouvel_inscrit');
         $this->session->clear();
         $this->session->regenerate(true);
         $this->session->commit();
@@ -398,6 +401,7 @@ public function me(): void
 }
 public function logout(): void
 {
+    $this->session->delete('nouvel_inscrit');
     $this->session->clear();
     $this->session->commit();
 

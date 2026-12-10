@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Utils\Config;
 use App\Controller\HomeController;
 use flight\Engine;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
@@ -24,9 +25,10 @@ class HomeControllerTest extends TestCase
             ->with(
                 'welcome',
                 $this->callback(static function (array $data): bool {
-                    return isset($data['message'], $data['env'], $data['debug'])
+                    return isset($data['env'], $data['debug'], $data['nouvel_inscrit'])
                         && $data['env'] === 'testing'
-                        && $data['debug'] === true;
+                        && $data['debug'] === true
+                        && $data['nouvel_inscrit'] === true;
                 })
             );
 
@@ -37,7 +39,15 @@ class HomeControllerTest extends TestCase
             ],
         ]);
 
-        $controller = new HomeController($app, $config);
+        $session = new Session([
+            'start_session' => false,
+            'test_mode' => true,
+        ]);
+        $session->set('nouvel_inscrit', true);
+
+        $controller = new HomeController($app, $config, $session);
         $controller->index();
+
+        $this->assertNull($session->get('nouvel_inscrit'));
     }
 }

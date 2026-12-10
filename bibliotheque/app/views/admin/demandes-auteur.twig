@@ -1,62 +1,231 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Administration des demandes{% endblock %}
+{% block title %}Demandes auteur - Ma Lecture{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+
+/* ====== EN-TÊTE ====== */
+
+.admin-header {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    padding: 1.8rem 2rem;
+    background: linear-gradient(120deg, #392820, #604331);
+    border-radius: 18px;
+    color: #FFF9F0;
+    box-shadow: var(--shadow);
+}
+.admin-header::after {
+    content: "❧";
+    position: absolute;
+    right: 35px;
+    top: -35px;
+    font-size: 150px;
+    line-height: 1;
+    color: rgba(213, 173, 114, 0.13);
+    pointer-events: none;
+}
+.admin-label {
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+.admin-header h1 { margin: 0.3rem 0 0.5rem; color: #FFF9F0; }
+.admin-header p { margin: 0; color: #E5D6C5; }
+.pending-count {
+    position: relative;
+    z-index: 1;
+    min-width: 110px;
+    padding: 0.9rem 1.2rem;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(213, 173, 114, 0.4);
+    border-radius: 14px;
+}
+.pending-count strong { display: block; color: var(--gold); font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.pending-count span { color: #E5D6C5; font-size: 0.78rem; font-weight: 600; }
+
+/* ====== TABLEAU ====== */
+
+.requests-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+.table-wrap { overflow-x: auto; }
+.requests-table { width: 100%; border-collapse: collapse; }
+.requests-table th {
+    padding: 1rem 1.4rem;
+    text-align: left;
+    background: #F4E6D5;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.requests-table td {
+    padding: 1.1rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+.requests-table tbody tr { transition: background 0.2s; }
+.requests-table tbody tr:hover { background: #FBF3E8; }
+.requests-table tbody tr:last-child td { border-bottom: none; }
+.requests-table th:last-child, .requests-table td:last-child { text-align: right; }
+
+/* ====== CELLULES ====== */
+
+.user-cell { display: flex; align-items: center; gap: 0.9rem; }
+.user-avatar-lg {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    font-weight: 800;
+}
+.user-name { font-weight: 700; }
+.email-cell { color: var(--muted); font-size: 0.92rem; }
+.date-badge {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    background: #F4EBD7;
+    border-radius: 20px;
+    color: #8A6A32;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* ====== BOUTONS DE DÉCISION ====== */
+
+.decision-form { display: inline-flex; gap: 0.5rem; margin: 0; }
+.decision-form button {
+    min-height: 40px;
+    margin: 0;
+    padding: 0.55rem 1.1rem;
+    font-size: 0.85rem;
+    box-shadow: none;
+}
+.btn-accept { background: var(--success); }
+.btn-accept:hover:not(:disabled) { background: #4B6445; box-shadow: none; }
+.btn-refuse { background: transparent; color: var(--danger); border: 1px solid #E4B8AC; }
+.btn-refuse:hover:not(:disabled) { background: var(--danger); color: white; border-color: var(--danger); box-shadow: none; }
+
+/* ====== AUCUNE DEMANDE ====== */
+
+.empty-state {
+    padding: 3.5rem 1.5rem;
+    text-align: center;
+    background: #F8F0E5;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--muted);
+}
+.empty-state .empty-icon { display: block; margin-bottom: 0.8rem; color: var(--gold); font-size: 3rem; line-height: 1; }
+.empty-state h2 { margin: 0 0 0.4rem; font-size: 1.2rem; }
+.empty-state p { margin: 0; }
+
+/* ====== RESPONSIVE ====== */
+
+@media (max-width: 700px) {
+    .admin-header { flex-direction: column; align-items: flex-start; padding: 1.4rem; }
+    .admin-header::after { display: none; }
+    .requests-table thead { display: none; }
+    .requests-table, .requests-table tbody, .requests-table tr, .requests-table td { display: block; width: 100%; }
+    .requests-table tr { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+    .requests-table tbody tr:last-child { border-bottom: none; }
+    .requests-table td { padding: 0.4rem 1.2rem; border: none; text-align: left !important; }
+    .decision-form { width: 100%; }
+    .decision-form button { flex: 1; }
+}
+
+</style>
+{% endblock %}
+
 
 {% block body %}
-<div class="container">
-    <h1>Demandes pour devenir auteur</h1>
 
-    {% if demandes is empty %}
-        <p>Aucune demande en attente.</p>
-    {% else %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Nom</th>
-                    <th>Email</th>
-                    <th>Date de demande</th>
-                    <th>Décision</th>
-                </tr>
-            </thead>
+<!-- EN-TÊTE -->
 
-            <tbody>
-                {% for demande in demandes %}
+<section class="admin-header">
+    <div>
+        <span class="admin-label">Administration</span>
+        <h1>Demandes pour devenir auteur</h1>
+        <p>Examinez les demandes et acceptez ou refusez chaque candidature.</p>
+    </div>
+    <div class="pending-count">
+        <strong>{{ demandes|length }}</strong>
+        <span>en attente</span>
+    </div>
+</section>
+
+
+<!-- LISTE -->
+
+{% if demandes is empty %}
+
+    <div class="empty-state">
+        <span class="empty-icon">✓</span>
+        <h2>Aucune demande en attente</h2>
+        <p>Toutes les demandes ont été traitées.</p>
+    </div>
+
+{% else %}
+
+    <section class="requests-panel">
+        <div class="table-wrap">
+            <table class="requests-table">
+                <thead>
                     <tr>
-                        <td>{{ demande.nom }}</td>
-                        <td>{{ demande.email }}</td>
-                        <td>{{ demande.date_demande }}</td>
-                        <td>
-                            <form
-                                method="post"
-                                action="{{ base_url }}admin/demandes-auteur/{{ demande.id }}"
-                            >
-                                <input
-                                    type="hidden"
-                                    name="csrf_token"
-                                    value="{{ csrf_token }}"
-                                >
-
-                                <button
-                                    type="submit"
-                                    name="decision"
-                                    value="acceptee"
-                                >
-                                    Accepter
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    name="decision"
-                                    value="refusee"
-                                >
-                                    Refuser
-                                </button>
-                            </form>
-                        </td>
+                        <th>Candidat</th>
+                        <th>Email</th>
+                        <th>Date de demande</th>
+                        <th>Décision</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% endif %}
-</div>
+                </thead>
+                <tbody>
+                    {% for demande in demandes %}
+                        <tr>
+                            <td>
+                                <div class="user-cell">
+                                    <span class="user-avatar-lg">{{ demande.nom|first|upper }}</span>
+                                    <span class="user-name">{{ demande.nom }}</span>
+                                </div>
+                            </td>
+                            <td class="email-cell">{{ demande.email }}</td>
+                            <td><span class="date-badge">◷ {{ demande.date_demande }}</span></td>
+                            <td>
+                                <form method="post" action="{{ base_url }}admin/demandes-auteur/{{ demande.id }}" class="decision-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" name="decision" value="acceptee" class="btn-accept">✓ Accepter</button>
+                                    <button type="submit" name="decision" value="refusee" class="btn-refuse">✕ Refuser</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+{% endif %}
+
 {% endblock %}
