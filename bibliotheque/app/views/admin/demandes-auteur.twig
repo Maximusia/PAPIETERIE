@@ -1,4 +1,3 @@
-
 {% extends 'layout.twig' %}
 
 {% block title %}Administration des demandes{% endblock %}
@@ -29,7 +28,7 @@
                         <td>
                             <form
                                 method="post"
-                                action="/admin/demandes-auteur/{{ demande.id }}"
+                                action="{{ base_url }}admin/demandes-auteur/{{ demande.id }}"
                             >
                                 <input
                                     type="hidden"

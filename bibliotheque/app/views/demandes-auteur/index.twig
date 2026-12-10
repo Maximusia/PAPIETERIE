@@ -25,14 +25,14 @@
         {% if demande.statut == 'en_attente' %}
             <p>Votre demande sera examinée par un administrateur.</p>
         {% elseif demande.statut == 'acceptee' %}
-            <p>Votre demande a été acceptée. Déconnectez-vous puis reconnectez-vous pour actualiser votre rôle.</p>
+            <p>Votre demande a été acceptée. Votre prochain accès au tableau de bord ou à votre profil actualisera automatiquement votre rôle auteur.</p>
         {% else %}
             <p>Votre demande a été refusée. Vous pouvez en envoyer une nouvelle.</p>
         {% endif %}
     {% endif %}
 
     {% if not demande or demande.statut == 'refusee' %}
-        <form method="post" action="/demande-auteur">
+        <form method="post" action="{{ base_url }}demande-auteur">
             <input
                 type="hidden"
                 name="csrf_token"

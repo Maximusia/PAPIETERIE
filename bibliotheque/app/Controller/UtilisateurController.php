@@ -51,12 +51,14 @@ class UtilisateurController
         $nom = trim((string) ($data->nom ?? ''));
         $email = trim((string) ($data->email ?? ''));
         $motDePasse = (string) ($data->mot_de_passe ?? '');
+        $roleDemande = (string) ($data->role ?? 'lecteur');
 
         // Validation
         if (
             $nom === '' ||
             !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-            strlen($motDePasse) < 8
+            strlen($motDePasse) < 8 ||
+            !in_array($roleDemande, ['lecteur', 'auteur'], true)
         ) {
             $this->app->halt(400, 'Informations invalides.');
             return;
@@ -73,18 +75,39 @@ class UtilisateurController
             return;
         }
 
-        // Un nouvel utilisateur reçoit le rôle lecteur.
-        // Il ne peut pas s'attribuer lui-même le rôle auteur.
+        // Tous les comptes commencent comme lecteurs.
+        // Le choix auteur déclenche uniquement une demande en attente.
         $role = 'lecteur';
         $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
 
-        $this->db->runQuery(
-            'INSERT INTO utilisateurs (nom, email, role, mot_de_passe)
-            VALUES (?, ?, ?, ?)',
-            [$nom, $email, $role, $hash]
-        );
+        $this->db->beginTransaction();
 
-        $id = (int) $this->db->lastInsertId();
+        try {
+            $this->db->runQuery(
+                'INSERT INTO utilisateurs (nom, email, role, mot_de_passe)
+                 VALUES (?, ?, ?, ?)',
+                [$nom, $email, $role, $hash]
+            );
+
+            $id = (int) $this->db->lastInsertId();
+
+            if ($roleDemande === 'auteur') {
+                $this->db->runQuery(
+                    "INSERT INTO demandes_auteur (id_utilisateur)
+                     VALUES (?)",
+                    [$id]
+                );
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            $this->app->halt(500, 'Impossible de créer le compte.');
+            return;
+        }
 
         // Connexion automatique
         $this->session->regenerate(true);
@@ -93,7 +116,8 @@ class UtilisateurController
             'id' => $id,
             'nom' => $nom,
             'email' => $email,
-            'role' => $role
+            'role' => $role,
+            'demande_auteur' => $roleDemande === 'auteur'
         ]);
 
         $this->session->delete('csrf_token');
@@ -227,11 +251,13 @@ public function store(): void
     $nom = trim((string) ($data->nom ?? ''));
     $email = trim((string) ($data->email ?? ''));
     $motDePasse = (string) ($data->mot_de_passe ?? '');
+    $roleDemande = (string) ($data->role ?? 'lecteur');
 
     if (
         $nom === '' ||
         !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-        strlen($motDePasse) < 8
+        strlen($motDePasse) < 8 ||
+        !in_array($roleDemande, ['lecteur', 'auteur'], true)
     ) {
         $this->app->json([
             'erreur' => 'Informations invalides.'
@@ -252,18 +278,44 @@ public function store(): void
     }
 
     // Toute inscription publique crée un compte lecteur.
+    // Le choix auteur crée une demande en attente.
     $role = 'lecteur';
     $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
 
-    $this->db->runQuery(
-        'INSERT INTO utilisateurs (nom, email, role, mot_de_passe)
-         VALUES (?, ?, ?, ?)',
-        [$nom, $email, $role, $hash]
-    );
+    $this->db->beginTransaction();
+
+    try {
+        $this->db->runQuery(
+            'INSERT INTO utilisateurs (nom, email, role, mot_de_passe)
+             VALUES (?, ?, ?, ?)',
+            [$nom, $email, $role, $hash]
+        );
+
+        $id = (int) $this->db->lastInsertId();
+
+        if ($roleDemande === 'auteur') {
+            $this->db->runQuery(
+                "INSERT INTO demandes_auteur (id_utilisateur)
+                 VALUES (?)",
+                [$id]
+            );
+        }
+
+        $this->db->commit();
+    } catch (\Throwable $e) {
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        $this->app->json([
+            'erreur' => 'Impossible de créer le compte.'
+        ], 500);
+        return;
+    }
 
     $this->app->json([
         'message' => 'Inscription réussie.',
-        'id' => (int) $this->db->lastInsertId(),
+        'id' => $id,
         'nom' => $nom,
         'email' => $email,
         'role' => $role

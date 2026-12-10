@@ -33,6 +33,24 @@ class DashboardController
             return;
         }
 
+        $compte = $this->db->runQuery(
+            'SELECT nom, email, role FROM utilisateurs WHERE id = ?',
+            [(int) $user['id']]
+        )->fetch();
+
+        if (!$compte) {
+            $this->session->clear();
+            $this->session->commit();
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $user['nom'] = $compte['nom'];
+        $user['email'] = $compte['email'];
+        $user['role'] = $compte['role'];
+        $this->session->set('utilisateur', $user);
+        $this->session->commit();
+
         if ($user['role'] === 'auteur') {
             $this->dashboardAuteur($user);
             return;

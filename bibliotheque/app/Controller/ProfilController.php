@@ -80,6 +80,12 @@ class ProfilController
             return;
         }
 
+        $user['nom'] = $profil['nom'];
+        $user['email'] = $profil['email'];
+        $user['role'] = $profil['role'];
+        $this->session->set('utilisateur', $user);
+        $this->session->commit();
+
         $this->app->render('profil/index', [
             'profil' => $profil
         ]);

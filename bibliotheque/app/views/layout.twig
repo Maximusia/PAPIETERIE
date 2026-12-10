@@ -146,6 +146,10 @@
 
             <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
 
+            {% if utilisateur_connecte and utilisateur_connecte.role == 'administrateur' %}
+                <a href="{{ base_url }}admin/demandes-auteur">Demandes auteur</a>
+            {% endif %}
+
             {% if utilisateur_connecte %}
                 <span>Bonjour, {{ utilisateur_connecte.nom }}</span>
                 <a href="{{ base_url }}profil">Mon profil</a>
