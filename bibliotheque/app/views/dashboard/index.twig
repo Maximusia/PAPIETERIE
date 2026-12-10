@@ -1,162 +1,697 @@
 {% extends 'layout.twig' %}
+{% block title %}Mon tableau de bord - Ma Lecture{% endblock %}
+{% block head %}
+<style nonce="{{ csp_nonce }}">
 
-{% block title %}Mon tableau de bord{% endblock %}
+/* ======================================
+   EN-TÊTE
+====================================== */
+
+.dashboard-header {
+    margin-bottom: 2.5rem;
+    padding: 1.8rem 2rem;
+    background: linear-gradient(120deg, #392820, #604331);
+    border-radius: 18px;
+    color: #FFF9F0;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+}
+
+.dashboard-header::after {
+    content: "❧";
+    position: absolute;
+    right: 35px;
+    top: -35px;
+    font-size: 150px;
+    color: rgba(213, 173, 114, 0.13);
+}
+
+.dashboard-header h1 {
+    color: #FFF9F0;
+    margin-bottom: 0.5rem;
+}
+
+.dashboard-header p {
+    color: #E5D6C5;
+    margin: 0;
+}
+
+.dashboard-label {
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+
+/* ======================================
+   TITRES DES SECTIONS
+====================================== */
+
+.dashboard-section {
+    margin-top: 3rem;
+    margin-bottom: 2rem;
+}
+
+.section-heading {
+    margin-bottom: 1.4rem;
+}
+
+.section-heading h2 {
+    margin: 0 0 0.4rem;
+}
+
+.section-heading p {
+    color: var(--muted);
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+
+/* ======================================
+   STATISTIQUES
+====================================== */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.3rem;
+    margin-bottom: 2.8rem;
+}
+
+.dashboard-stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    transition: 0.25s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.dashboard-stat:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+}
+
+.stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1.2rem;
+}
+
+.stat-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+}
+
+.stat-icon.terracotta {
+    background: #F4E1D4;
+    color: #B66B45;
+}
+
+.stat-icon.sage {
+    background: #E7EBDD;
+    color: #78836A;
+}
+
+.stat-icon.gold {
+    background: #F4EBD7;
+    color: #A98445;
+}
+
+.stat-icon.brown {
+    background: #EAE0D8;
+    color: #604331;
+}
+
+.dashboard-stat .stat-number {
+    font-size: 2.25rem;
+    line-height: 1.1;
+    font-weight: 800;
+    color: var(--text);
+    margin: 0;
+}
+
+.dashboard-stat .stat-title {
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin: 0.6rem 0 0;
+}
+
+
+/* ======================================
+   LIVRE LE PLUS LU
+====================================== */
+
+.featured-book {
+    background: linear-gradient(135deg, #F4E6D5, #FFF9F0);
+    border: 1px solid #E4CFB8;
+    border-radius: 18px;
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    box-shadow: var(--shadow);
+}
+
+.featured-content {
+    flex: 1;
+}
+
+.featured-label {
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.featured-book h3 {
+    font-size: 1.65rem;
+    margin: 0.7rem 0;
+}
+
+.featured-book h3 a {
+    color: var(--text);
+}
+
+.featured-book h3 a:hover {
+    color: var(--accent);
+}
+
+.featured-readers {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: #FFF9F0;
+    border: 1px solid var(--border);
+    padding: 0.7rem 1rem;
+    border-radius: 10px;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.featured-decoration {
+    font-size: 4rem;
+    color: var(--gold);
+    opacity: 0.8;
+}
+
+
+/* ======================================
+   STATISTIQUES PAR LIVRE
+====================================== */
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.2rem;
+}
+
+.dashboard-book {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 1.4rem;
+    margin: 0;
+    box-shadow: var(--shadow);
+    transition: 0.25s ease;
+}
+
+.dashboard-book:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
+}
+
+.dashboard-book h3 {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+}
+
+.dashboard-book h3 a {
+    color: var(--text);
+}
+
+.dashboard-book h3 a:hover {
+    color: var(--accent);
+}
+
+.book-stat-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+}
+
+.book-stat-item {
+    background: #F5EFE6;
+    border-radius: 9px;
+    padding: 0.7rem;
+    text-align: center;
+}
+
+.book-stat-item strong {
+    display: block;
+    color: var(--accent);
+    font-size: 1.25rem;
+}
+
+.book-stat-item span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+
+/* ======================================
+   LECTURES DU LECTEUR
+====================================== */
+
+.reading-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.reading-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.6rem;
+    box-shadow: var(--shadow);
+    min-width: 0;
+}
+
+.reading-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.reading-panel-header h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.reading-panel-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: var(--sage-light);
+    color: var(--sage);
+    font-size: 1.2rem;
+}
+
+.reading-panel.finished .reading-panel-icon {
+    background: #F4EBD7;
+    color: #A98445;
+}
+
+.reading-book {
+    padding: 1rem;
+    margin-bottom: 0.8rem;
+    background: #F8F0E5;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    transition: 0.2s;
+}
+
+.reading-book:hover {
+    background: #F1E4D4;
+}
+
+.reading-book:last-child {
+    margin-bottom: 0;
+}
+
+.reading-book h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+}
+
+.reading-book h3 a {
+    color: var(--text);
+}
+
+.reading-book h3 a:hover {
+    color: var(--accent);
+}
+
+
+/* ======================================
+   MESSAGE VIDE
+====================================== */
+
+.empty-state {
+    padding: 2rem 1rem;
+    text-align: center;
+    background: #F8F0E5;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+}
+
+
+/* ======================================
+   BOUTON AJOUTER UN LIVRE
+====================================== */
+
+.dashboard-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2rem;
+}
+
+.add-book-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1.3rem;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+    transition: 0.25s;
+}
+
+.add-book-button:hover {
+    background: var(--accent-hover);
+    color: white;
+    transform: translateY(-3px);
+    text-decoration: none;
+}
+
+
+/* ======================================
+   RESPONSIVE
+====================================== */
+
+@media (max-width: 900px) {
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .books-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    .reading-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .featured-book {
+        padding: 1.4rem;
+    }
+
+    .featured-decoration {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-header {
+        padding: 1.4rem;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .dashboard-stat {
+        padding: 1.2rem;
+    }
+
+    .dashboard-section {
+        margin-top: 2.2rem;
+    }
+
+    .reading-panel {
+        padding: 1.2rem;
+    }
+
+    .book-stat-list {
+        gap: 0.35rem;
+    }
+}
+
+</style>
+{% endblock %}
+
 
 {% block body %}
 
-<h1>Mon tableau de bord</h1>
+<!-- EN-TÊTE -->
 
-<p class="muted">
-    Bienvenue {{ utilisateur.nom }}.
-</p>
+<section class="dashboard-header">
 
-{% if type_dashboard == 'auteur' %}
+    <span class="dashboard-label">Ma Lecture / Espace personnel</span>
 
-    <h2>Statistiques de mes livres</h2>
-
-    <section class="dashboard-grid">
-        <article class="card stat-card">
-            <p class="muted">Livres publiés</p>
-            <h2>{{ nombre_livres }}</h2>
-        </article>
-
-        <article class="card stat-card">
-            <p class="muted">Lecteurs de mes livres</p>
-            <h2>{{ nombre_lecteurs }}</h2>
-        </article>
-
-        <article class="card stat-card">
-            <p class="muted">Lectures en cours</p>
-            <h2>{{ nombre_en_cours }}</h2>
-        </article>
-
-        <article class="card stat-card">
-            <p class="muted">Lectures terminées</p>
-            <h2>{{ nombre_terminees }}</h2>
-        </article>
-    </section>
-
-    <section class="card">
-        <h2>Mon livre le plus lu</h2>
-
-        {% if livre_plus_lu and livre_plus_lu.nombre_lecteurs > 0 %}
-            <h3>{{ livre_plus_lu.title }}</h3>
-            <p>
-                {{ livre_plus_lu.nombre_lecteurs }} lecteur(s)
-            </p>
-        {% else %}
-            <p class="muted">
-                Aucun lecteur n'a encore commencé tes livres.
-            </p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h2>Statistiques par livre</h2>
-
-        {% if statistiques_livres %}
-            {% for livre in statistiques_livres %}
-                <div class="dashboard-book">
-                    <h3>
-                        <a href="{{ base_url }}livres/{{ livre.id }}">
-                            {{ livre.title }}
-                        </a>
-                    </h3>
-
-                    <p>
-                        Lecteurs : {{ livre.nombre_lecteurs }}
-                    </p>
-                    <p>
-                        En cours : {{ livre.lectures_en_cours }}
-                    </p>
-                    <p>
-                        Terminées : {{ livre.lectures_terminees }}
-                    </p>
-                </div>
-            {% endfor %}
-        {% else %}
-            <p>Tu n'as pas encore publié de livre.</p>
-        {% endif %}
-    </section>
+    <h1>Mon tableau de bord</h1>
 
     <p>
-        <a href="{{ base_url }}livres/nouveau">
-            Ajouter un livre
-        </a>
+        Bienvenue {{ utilisateur.nom }}.
+        Retrouvez ici un aperçu de votre activité.
     </p>
+
+</section>
+
+{% if type_dashboard == 'auteur' %}
+    <!-- STATISTIQUES AUTEUR -->
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Statistiques de mes livres</h2>
+            <p>Un aperçu des performances de vos publications.</p>
+        </div>
+        <div class="dashboard-grid">
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon terracotta">▤</div>
+                </div>
+                <p class="stat-number">{{ nombre_livres }}</p>
+                <p class="stat-title">Livres publiés</p>
+            </article>
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon sage">♙</div>
+                </div>
+                <p class="stat-number">{{ nombre_lecteurs }}</p>
+                <p class="stat-title">Lecteurs de mes livres</p>
+            </article>
+
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon gold">◷</div>
+                </div>
+                <p class="stat-number">{{ nombre_en_cours }}</p>
+                <p class="stat-title">Lectures en cours</p>
+            </article>
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon brown">✓</div>
+                </div>
+                <p class="stat-number">{{ nombre_terminees }}</p>
+                <p class="stat-title">Lectures terminées</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- LIVRE LE PLUS LU -->
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Votre livre vedette</h2>
+            <p>Découvrez la publication qui attire le plus de lecteurs.</p>
+        </div>
+        <div class="featured-book">
+            <div class="featured-content">
+                <span class="featured-label">★ Mon livre le plus lu</span>
+                {% if livre_plus_lu and livre_plus_lu.nombre_lecteurs > 0 %}
+                    <h3>
+                        <a href="{{ base_url }}livres/{{ livre_plus_lu.id }}">
+                            {{ livre_plus_lu.title }}
+                        </a>
+                    </h3>
+                    <div class="featured-readers">
+                        ♙ {{ livre_plus_lu.nombre_lecteurs }} lecteur(s)
+                    </div>
+                {% else %}
+                    <p class="muted">
+                        Aucun lecteur n'a encore commencé tes livres.
+                        Ton prochain succès est peut-être à venir !
+                    </p>
+                {% endif %}
+            </div>
+            <div class="featured-decoration">❧</div>
+        </div>
+    </section>
+
+    <!-- STATISTIQUES PAR LIVRE -->
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Statistiques par livre</h2>
+            <p>Consultez les performances de chacune de vos publications.</p>
+        </div>
+        {% if statistiques_livres %}
+            <div class="books-grid">
+                {% for livre in statistiques_livres %}
+                    <article class="dashboard-book">
+                        <h3>
+                            <a href="{{ base_url }}livres/{{ livre.id }}">
+                                {{ livre.title }}
+                            </a>
+                        </h3>
+                        <div class="book-stat-list">
+                            <div class="book-stat-item">
+                                <strong>{{ livre.nombre_lecteurs }}</strong>
+                                <span>Lecteurs</span>
+                            </div>
+                            <div class="book-stat-item">
+                                <strong>{{ livre.lectures_en_cours }}</strong>
+                                <span>En cours</span>
+                            </div>
+                            <div class="book-stat-item">
+                                <strong>{{ livre.lectures_terminees }}</strong>
+                                <span>Terminées</span>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                Tu n'as pas encore publié de livre.
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- ACTION -->
+    <div class="dashboard-actions">
+        <a href="{{ base_url }}livres/nouveau" class="add-book-button">
+            + Ajouter un livre
+        </a>
+    </div>
 
 {% elseif type_dashboard == 'lecteur' %}
 
-    <h2>Mes statistiques de lecture</h2>
-
-    <section class="dashboard-grid">
-        <article class="card stat-card">
-            <p class="muted">Total des lectures</p>
-            <h2>{{ total_lectures }}</h2>
-        </article>
-
-        <article class="card stat-card">
-            <p class="muted">En cours</p>
-            <h2>{{ nombre_en_cours }}</h2>
-        </article>
-
-        <article class="card stat-card">
-            <p class="muted">Terminées</p>
-            <h2>{{ nombre_terminees }}</h2>
-        </article>
-
-        <article class="card stat-card">
-            <p class="muted">Progression</p>
-            <h2>{{ taux_termine }} %</h2>
-        </article>
-    </section>
-
-    <section class="card">
-        <h2>Mes lectures en cours</h2>
-
-        {% if livres_en_cours %}
-            {% for livre in livres_en_cours %}
-                <div class="dashboard-book">
-                    <h3>
-                        <a href="{{ base_url }}livres/{{ livre.id }}">
-                            {{ livre.title }}
-                        </a>
-                    </h3>
-                    <p class="muted">
-                        Auteur : {{ livre.nom_auteur }}
-                    </p>
+    <!-- STATISTIQUES LECTEUR -->
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Mes statistiques de lecture</h2>
+            <p>Suivez votre progression et vos habitudes de lecture.</p>
+        </div>
+        <div class="dashboard-grid">
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon terracotta">▤</div>
                 </div>
-            {% endfor %}
-        {% else %}
-            <p class="muted">
-                Tu n'as aucun livre en cours de lecture.
-            </p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h2>Mes livres terminés</h2>
-
-        {% if livres_termines %}
-            {% for livre in livres_termines %}
-                <div class="dashboard-book">
-                    <h3>
-                        <a href="{{ base_url }}livres/{{ livre.id }}">
-                            {{ livre.title }}
-                        </a>
-                    </h3>
-                    <p class="muted">
-                        Auteur : {{ livre.nom_auteur }}
-                    </p>
+                <p class="stat-number">{{ total_lectures }}</p>
+                <p class="stat-title">Total des lectures</p>
+            </article>
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon sage">◷</div>
                 </div>
-            {% endfor %}
-        {% else %}
-            <p class="muted">
-                Tu n'as pas encore terminé de livre.
-            </p>
-        {% endif %}
+                <p class="stat-number">{{ nombre_en_cours }}</p>
+                <p class="stat-title">Lectures en cours</p>
+            </article>
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon gold">✓</div>
+                </div>
+                <p class="stat-number">{{ nombre_terminees }}</p>
+                <p class="stat-title">Lectures terminées</p>
+            </article>
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon brown">%</div>
+                </div>
+                <p class="stat-number">{{ taux_termine }} %</p>
+                <p class="stat-title">Progression</p>
+            </article>
+        </div>
     </section>
 
+    <!-- MES LECTURES -->
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Ma bibliothèque personnelle</h2>
+            <p>Retrouvez les livres que vous avez commencés ou terminés.</p>
+        </div>
+        <div class="reading-grid">
+            <!-- LECTURES EN COURS -->
+            <section class="reading-panel">
+                <div class="reading-panel-header">
+                    <div class="reading-panel-icon">◷</div>
+                    <h2>Mes lectures en cours</h2>
+                </div>
+                {% if livres_en_cours %}
+                    {% for livre in livres_en_cours %}
+                        <article class="reading-book">
+                            <h3>
+                                <a href="{{ base_url }}livres/{{ livre.id }}">
+                                    {{ livre.title }}
+                                </a>
+                            </h3>
+                            <p class="muted">
+                                Auteur : {{ livre.nom_auteur }}
+                            </p>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        Tu n'as aucun livre en cours de lecture.
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- LIVRES TERMINES -->
+            <section class="reading-panel finished">
+                <div class="reading-panel-header">
+                    <div class="reading-panel-icon">✓</div>
+                    <h2>Mes livres terminés</h2>
+                </div>
+                {% if livres_termines %}
+                    {% for livre in livres_termines %}
+                        <article class="reading-book">
+                            <h3>
+                                <a href="{{ base_url }}livres/{{ livre.id }}">
+                                    {{ livre.title }}
+                                </a>
+                            </h3>
+                            <p class="muted">
+                                Auteur : {{ livre.nom_auteur }}
+                            </p>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        Tu n'as pas encore terminé de livre.
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+    </section>
 {% endif %}
-
 {% endblock %}

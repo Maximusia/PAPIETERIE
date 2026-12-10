@@ -1,120 +1,351 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Mon profil{% endblock %}
+{% block title %}Mon profil - Ma Lecture{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+
+/* ====== EN-TÊTE ====== */
+
+.profile-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    padding: 1.8rem 2rem;
+    background: linear-gradient(120deg, #392820, #604331);
+    border-radius: 18px;
+    color: #FFF9F0;
+    box-shadow: var(--shadow);
+}
+.profile-hero::after {
+    content: "❧";
+    position: absolute;
+    right: 35px;
+    top: -35px;
+    font-size: 150px;
+    line-height: 1;
+    color: rgba(213, 173, 114, 0.13);
+    pointer-events: none;
+}
+.avatar {
+    width: 78px;
+    height: 78px;
+    min-width: 78px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--gold);
+    color: white;
+    font-size: 2rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.profile-label { color: var(--gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; }
+.profile-hero h1 { margin: 0.2rem 0 0.3rem; color: #FFF9F0; }
+.profile-hero p { margin: 0; color: #E5D6C5; font-size: 0.95rem; }
+.hero-badge {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.2rem 0.7rem;
+    background: var(--sage);
+    border-radius: 20px;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: capitalize;
+    vertical-align: middle;
+}
+
+/* ====== GRILLE ET CARTES ====== */
+
+.profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: stretch; }
+.profile-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.8rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.25s ease;
+}
+.profile-card:hover { box-shadow: var(--shadow-hover); }
+.profile-card form { display: flex; flex-direction: column; flex: 1; }
+.profile-card-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+.profile-icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #F4E1D4;
+    color: var(--accent);
+    font-size: 1.5rem;
+}
+.profile-icon.sage { background: var(--sage-light); color: var(--sage); }
+.profile-card-header h2 { margin: 0; font-size: 1.2rem; }
+.profile-card-header p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.85rem; }
+.profile-card button { margin-top: auto; width: 100%; }
+.form-fields { margin-bottom: 1.6rem; }
+.hint { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.8rem; }
+
+/* ====== ZONE RÔLE ====== */
+
+.role-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.2rem;
+    padding: 0.9rem 1rem;
+    background: var(--sage-light);
+    border-radius: 10px;
+}
+.role-container span:first-child { color: #53634A; font-weight: 600; font-size: 0.9rem; }
+.role-badge { padding: 0.35rem 0.8rem; border-radius: 20px; background: var(--sage); color: white; font-size: 0.8rem; font-weight: 700; text-transform: capitalize; }
+
+/* ====== CHAMPS : validation et autofill ====== */
+
+input:-webkit-autofill,
+input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #FFFDF9 inset;
+    -webkit-text-fill-color: var(--text);
+}
+input:autofill { box-shadow: 0 0 0 1000px #FFFDF9 inset; -webkit-text-fill-color: var(--text); }
+input.invalid { border-color: var(--danger); }
+.match-message { min-height: 1.2rem; margin: 0.4rem 0 0; font-size: 0.82rem; font-weight: 600; }
+.match-message.error { color: var(--danger); }
+.match-message.ok { color: var(--success); }
+
+/* ====== SUPPRESSION ====== */
+
+.danger-card {
+    margin-top: 1.5rem;
+    padding: 1.8rem;
+    background: #FFF8F4;
+    border: 1px solid #E8C9BE;
+    border-left: 5px solid var(--danger);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+.danger-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.7rem; }
+.danger-icon {
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F7E4DF;
+    color: var(--danger);
+    border-radius: 12px;
+    font-size: 1.3rem;
+}
+.danger-header h2 { margin: 0; color: #963E35; font-size: 1.2rem; }
+.danger-description { margin-bottom: 1rem; color: #94766E; font-size: 0.9rem; }
+.danger-form { max-width: 420px; }
+.danger-card button { background: var(--danger); box-shadow: none; }
+.danger-card button:hover:not(:disabled) { background: #963E35; box-shadow: none; }
+
+/* ====== RETOUR ====== */
+
+.profile-footer { margin-top: 1.8rem; }
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 1rem;
+    background: #EDE2D3;
+    border-radius: 10px;
+    color: var(--text);
+    font-weight: 650;
+    transition: 0.2s;
+}
+.back-link:hover { background: #E1D0BC; color: var(--text); text-decoration: none; transform: translateX(-3px); }
+
+/* ====== RESPONSIVE ====== */
+
+@media (max-width: 750px) {
+    .profile-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .profile-hero { flex-direction: column; align-items: flex-start; padding: 1.4rem; }
+    .profile-hero::after { display: none; }
+    .profile-card, .danger-card { padding: 1.2rem; }
+    .danger-form { max-width: none; }
+}
+
+</style>
+
+<script nonce="{{ csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Vérification que les deux nouveaux mots de passe sont identiques
+    var nouveau = document.getElementById('nouveau_mot_de_passe');
+    var confirmation = document.getElementById('confirmation');
+    var message = document.getElementById('match-message');
+
+    function verifier() {
+        if (!confirmation.value) {
+            message.textContent = '';
+            message.className = 'match-message';
+            confirmation.setCustomValidity('');
+            confirmation.classList.remove('invalid');
+            return;
+        }
+        if (nouveau.value !== confirmation.value) {
+            message.textContent = 'Les mots de passe ne correspondent pas.';
+            message.className = 'match-message error';
+            confirmation.setCustomValidity('Les mots de passe ne correspondent pas.');
+            confirmation.classList.add('invalid');
+        } else {
+            message.textContent = '✓ Les mots de passe correspondent.';
+            message.className = 'match-message ok';
+            confirmation.setCustomValidity('');
+            confirmation.classList.remove('invalid');
+        }
+    }
+    nouveau.addEventListener('input', verifier);
+    confirmation.addEventListener('input', verifier);
+
+    // Confirmation avant suppression du compte
+    document.getElementById('delete-form').addEventListener('submit', function (e) {
+        if (!confirm('Voulez-vous vraiment supprimer définitivement votre compte ?')) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}
+
 
 {% block body %}
 
-<h1>Mon profil</h1>
+<!-- EN-TÊTE -->
 
-<section class="card">
-    <h2>Informations personnelles</h2>
-
-    <form method="post" action="{{ base_url }}profil/modifier">
-
-        <input type="hidden" name="csrf_token"
-               value="{{ csrf_token }}">
-
-        <label for="nom">Nom</label>
-        <input
-            type="text"
-            id="nom"
-            name="nom"
-            value="{{ profil.nom }}"
-            required
-        >
-
-        <label for="email">Adresse email</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            value="{{ profil.email }}"
-            required
-        >
-
-        <label>Rôle</label>
-        <p class="muted">{{ profil.role }}</p>
-
-        <button type="submit">Enregistrer les modifications</button>
-    </form>
+<section class="profile-hero">
+    <div class="avatar">{{ profil.nom|first|upper }}</div>
+    <div>
+        <span class="profile-label">Mon espace personnel</span>
+        <h1>{{ profil.nom }}</h1>
+        <p>{{ profil.email }} <span class="hero-badge">{{ profil.role }}</span></p>
+    </div>
 </section>
 
-<section class="card">
-    <h2>Modifier mon mot de passe</h2>
 
-    <form method="post" action="{{ base_url }}profil/mot-de-passe">
+<!-- DEUX CARTES CÔTE À CÔTE -->
 
-        <input type="hidden" name="csrf_token"
-               value="{{ csrf_token }}">
+<div class="profile-grid">
 
-        <label for="ancien_mot_de_passe">
-            Ancien mot de passe
-        </label>
-        <input
-            type="password"
-            id="ancien_mot_de_passe"
-            name="ancien_mot_de_passe"
-            required
-        >
+    <!-- INFORMATIONS PERSONNELLES -->
 
-        <label for="nouveau_mot_de_passe">
-            Nouveau mot de passe
-        </label>
-        <input
-            type="password"
-            id="nouveau_mot_de_passe"
-            name="nouveau_mot_de_passe"
-            minlength="8"
-            required
-        >
+    <section class="profile-card">
+        <div class="profile-card-header">
+            <div class="profile-icon">♙</div>
+            <div>
+                <h2>Informations personnelles</h2>
+                <p>Modifiez vos informations de compte.</p>
+            </div>
+        </div>
 
-        <label for="confirmation">
-            Confirmer le nouveau mot de passe
-        </label>
-        <input
-            type="password"
-            id="confirmation"
-            name="confirmation"
-            minlength="8"
-            required
-        >
+        <form method="post" action="{{ base_url }}profil/modifier">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-        <button type="submit">Modifier le mot de passe</button>
-    </form>
-</section>
+            <div class="form-fields">
+                <label for="nom">Nom complet</label>
+                <input type="text" id="nom" name="nom" value="{{ profil.nom }}" required>
 
-<section class="card">
-    <h2>Supprimer mon compte</h2>
-    <p class="muted">
-        Cette action est définitive. Votre compte, vos lectures et, si vous êtes auteur,
+                <label for="email">Adresse email</label>
+                <input type="email" id="email" name="email" value="{{ profil.email }}" required>
+
+                <div class="role-container">
+                    <span>Votre rôle</span>
+                    <span class="role-badge">{{ profil.role }}</span>
+                </div>
+            </div>
+
+            <button type="submit">Enregistrer les modifications</button>
+        </form>
+    </section>
+
+
+    <!-- MODIFICATION DU MOT DE PASSE -->
+
+    <section class="profile-card">
+        <div class="profile-card-header">
+            <div class="profile-icon sage">♧</div>
+            <div>
+                <h2>Sécurité du compte</h2>
+                <p>Modifiez votre mot de passe.</p>
+            </div>
+        </div>
+
+        <form method="post" action="{{ base_url }}profil/mot-de-passe">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="form-fields">
+                <label for="ancien_mot_de_passe">Ancien mot de passe</label>
+                <input type="password" id="ancien_mot_de_passe" name="ancien_mot_de_passe" autocomplete="current-password" required>
+
+                <label for="nouveau_mot_de_passe">Nouveau mot de passe</label>
+                <input type="password" id="nouveau_mot_de_passe" name="nouveau_mot_de_passe" minlength="8" autocomplete="new-password" required>
+                <p class="hint">8 caractères minimum.</p>
+
+                <label for="confirmation">Confirmer le nouveau mot de passe</label>
+                <input type="password" id="confirmation" name="confirmation" minlength="8" autocomplete="new-password" required>
+                <p id="match-message" class="match-message" aria-live="polite"></p>
+            </div>
+
+            <button type="submit">Modifier mon mot de passe</button>
+        </form>
+    </section>
+
+</div>
+
+
+<!-- ZONE DE SUPPRESSION -->
+
+<section class="danger-card">
+    <div class="danger-header">
+        <div class="danger-icon">⚠</div>
+        <h2>Supprimer mon compte</h2>
+    </div>
+
+    <p class="danger-description">
+        Attention : cette action est définitive.
+        Votre compte, vos lectures et, si vous êtes auteur,
         vos livres publiés seront supprimés.
     </p>
 
-    <form method="post" action="{{ base_url }}profil/supprimer">
+    <form method="post" action="{{ base_url }}profil/supprimer" id="delete-form" class="danger-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-        <label for="mot_de_passe_suppression">Mot de passe</label>
-        <input
-            type="password"
-            id="mot_de_passe_suppression"
-            name="mot_de_passe"
-            required
-            autocomplete="current-password"
-        >
+        <label for="mot_de_passe_suppression">Confirmez votre mot de passe</label>
+        <input type="password" id="mot_de_passe_suppression" name="mot_de_passe" autocomplete="current-password" required>
 
-        <button
-            type="submit"
-            onclick="return confirm('Voulez-vous vraiment supprimer définitivement votre compte ?');"
-        >
-            Supprimer mon compte
-        </button>
+        <button type="submit">Supprimer définitivement mon compte</button>
     </form>
 </section>
 
-<p>
-    <a href="{{ base_url }}tableau-de-bord">
-        Retour au tableau de bord
-    </a>
-</p>
+
+<!-- RETOUR -->
+
+<div class="profile-footer">
+    <a href="{{ base_url }}tableau-de-bord" class="back-link">← Retour au tableau de bord</a>
+</div>
 
 {% endblock %}

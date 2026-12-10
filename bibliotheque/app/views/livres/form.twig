@@ -5,6 +5,12 @@
 {% endblock %}
 
 {% block body %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{{ base_url }}tableau-de-bord" class="nav-link" style="padding-left: 0;">
+        ← Retour au tableau de bord
+    </a>
+</div>
+
 <section class="card">
     <h1>
         {% if livre %}Modifier le livre{% else %}Ajouter un livre{% endif %}
@@ -19,41 +25,63 @@
     <form id="livre-form" method="post" action="{{ base_url }}{{ action|trim('/') }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-        <label for="title">Titre</label>
-        <input
-            type="text"
-            id="title"
-            name="title"
-            value="{{ livre.title|default('') }}"
-            maxlength="255"
-            required
-        >
+        <div class="form-group">
+            <label for="title">Titre du livre</label>
+            <input
+                type="text"
+                id="title"
+                name="title"
+                value="{{ livre.title|default('') }}"
+                maxlength="255"
+                placeholder="Ex: Les Misérables"
+                required
+            >
+        </div>
 
-        <label for="content">Contenu / Description</label>
-        <textarea id="content" name="content" rows="10">{{ livre.content|default('') }}</textarea>
+        <div class="form-group">
+            <label for="content">Contenu / Description</label>
+            <textarea 
+                id="content" 
+                name="content" 
+                rows="8" 
+                placeholder="Résumé du livre, notes de l'auteur..."
+            >{{ livre.content|default('') }}</textarea>
+        </div>
 
-        <label for="fichier_livre">Fichier du livre (PDF, 10 Mo maximum)</label>
-        <input
-            type="file"
-            id="fichier_livre"
-            name="fichier_livre"
-            accept="application/pdf,.pdf"
-        >
-
-        {% if livre and livre.fichier_livre %}
-            <p class="muted">
-                Fichier actuel :
-                <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">Télécharger le PDF</a>
+        <div class="form-group" style="background: #f9f7f1; padding: 1.5rem; border-radius: var(--radius); border: 1px dashed var(--border);">
+            <label for="fichier_livre" style="margin-top: 0;">Fichier du livre (PDF uniquement)</label>
+            <input
+                type="file"
+                id="fichier_livre"
+                name="fichier_livre"
+                accept="application/pdf,.pdf"
+                style="background: white; padding: 0.5rem;"
+            >
+            <p class="muted" style="font-size: 0.85rem; margin-top: 0.5rem; margin-bottom: 0;">
+                Taille maximale : 10 Mo.
             </p>
-        {% endif %}
 
-        <button type="submit" id="submit-button">
-            {% if livre %}Enregistrer les modifications{% else %}Créer le livre{% endif %}
-        </button>
+            {% if livre and livre.fichier_livre %}
+                <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                    <span class="muted">Fichier actuel :</span>
+                    <a href="{{ base_url }}livres/{{ livre.id }}/telecharger" style="font-weight: 600;">
+                        📄 Télécharger le PDF
+                    </a>
+                </div>
+            {% endif %}
+        </div>
 
-        <span id="form-status" class="muted" role="status" aria-live="polite"></span>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+            <button type="submit" id="submit-button" class="btn" style="min-width: 150px;">
+                {% if livre %}Enregistrer{% else %}Créer le livre{% endif %}
+            </button>
+            
+            <a href="{{ base_url }}livres" class="btn btn-outline">
+                Annuler
+            </a>
+        </div>
 
-        <a href="{{ base_url }}livres">Annuler</a>
+        <div id="form-status" class="muted" role="status" aria-live="polite" style="text-align: center; margin-top: 1rem;"></div>
     </form>
 </section>
 {% endblock %}
@@ -87,10 +115,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (button) {
             button.disabled = true;
             button.textContent = 'Enregistrement...';
+            button.style.opacity = '0.7';
         }
 
         if (status) {
-            status.textContent = 'Veuillez patienter...';
+            status.textContent = 'Veuillez patienter pendant l\'enregistrement...';
         }
     });
 });

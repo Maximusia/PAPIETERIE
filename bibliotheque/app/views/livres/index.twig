@@ -1,66 +1,285 @@
-
 {% extends 'layout.twig' %}
 
-{% block title %}Catalogue des livres{% endblock %}
+{% block title %}Bibliothèque - Ma Lecture{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+
+/* ====== EN-TÊTE ====== */
+
+.library-header {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    padding: 1.8rem 2rem;
+    background: linear-gradient(120deg, #392820, #604331);
+    border-radius: 18px;
+    color: #FFF9F0;
+    box-shadow: var(--shadow);
+}
+.library-header::after {
+    content: "❧";
+    position: absolute;
+    right: 35px;
+    top: -35px;
+    font-size: 150px;
+    line-height: 1;
+    color: rgba(213, 173, 114, 0.13);
+    pointer-events: none;
+}
+.library-label {
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+.library-header h1 { color: #FFF9F0; margin: 0.3rem 0 0.5rem; }
+.library-header p { color: #E5D6C5; margin: 0; }
+.library-header-actions { position: relative; z-index: 1; margin-top: 1.4rem; }
+.add-book-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem 1.3rem;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(182, 107, 69, 0.35);
+    transition: 0.25s;
+}
+.add-book-button:hover { background: #C47A52; color: white; transform: translateY(-3px); text-decoration: none; }
+
+/* ====== RECHERCHE ====== */
+
+.search-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1.5rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+.search-field { position: relative; flex: 1; min-width: 220px; }
+.search-field span {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 1.1rem;
+    pointer-events: none;
+}
+.search-field input { padding-left: 2.8rem; }
+.search-bar button { margin: 0; }
+.reset-link {
+    padding: 0.7rem 1rem;
+    background: #EDE2D3;
+    border-radius: 10px;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+.reset-link:hover { background: #E1D0BC; color: var(--text); text-decoration: none; }
+
+/* ====== RÉSULTATS ====== */
+
+.results-info { margin: 0 0 1.2rem; color: var(--muted); font-size: 0.92rem; font-weight: 600; }
+.results-info strong { color: var(--accent); }
+
+.books-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem; }
+.book-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.6rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    transition: 0.25s ease;
+}
+.book-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
+.book-card h2 { margin: 0 0 0.6rem; font-size: 1.25rem; }
+.book-card h2 a { color: var(--text); }
+.book-card h2 a:hover { color: var(--accent); }
+.book-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+.book-meta span {
+    padding: 0.3rem 0.75rem;
+    background: var(--sage-light);
+    border-radius: 20px;
+    color: #53634A;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+.book-meta span.date { background: #F4EBD7; color: #8A6A32; }
+.book-excerpt { flex: 1; margin: 0 0 1.2rem; color: #5C4B40; font-size: 0.93rem; }
+.book-link {
+    align-self: flex-start;
+    padding: 0.6rem 1rem;
+    background: #F4E1D4;
+    border-radius: 9px;
+    color: var(--accent-hover);
+    font-weight: 700;
+    font-size: 0.88rem;
+    transition: 0.2s;
+}
+.book-link:hover { background: var(--accent); color: white; text-decoration: none; transform: translateX(3px); }
+
+/* ====== AUCUN RÉSULTAT ====== */
+
+.empty-state {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    background: #F8F0E5;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--muted);
+}
+.empty-state .empty-icon { display: block; margin-bottom: 0.8rem; color: var(--gold); font-size: 3rem; line-height: 1; }
+.empty-state h2 { margin: 0 0 0.4rem; font-size: 1.2rem; }
+.empty-state p { margin: 0; }
+
+/* ====== PAGINATION ====== */
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+.pagination a {
+    padding: 0.7rem 1.2rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.9rem;
+    box-shadow: var(--shadow);
+    transition: 0.2s;
+}
+.pagination a:hover { background: var(--accent); border-color: var(--accent); color: white; text-decoration: none; transform: translateY(-2px); }
+.pagination .page-info { color: var(--muted); font-weight: 600; font-size: 0.92rem; }
+
+/* ====== RESPONSIVE ====== */
+
+@media (max-width: 800px) {
+    .books-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .library-header { padding: 1.4rem; }
+    .library-header::after { display: none; }
+    .search-bar button, .reset-link { width: 100%; text-align: center; }
+    .book-card { padding: 1.3rem; }
+}
+
+</style>
+{% endblock %}
+
 
 {% block body %}
-<section class="card">
+
+<!-- EN-TÊTE -->
+
+<section class="library-header">
+    <span class="library-label">Ma Lecture / Bibliothèque</span>
     <h1>Catalogue des livres</h1>
-    <p class="muted">Consultez les livres disponibles dans la bibliothèque.</p>
+    <p>Consultez les livres disponibles dans la bibliothèque.</p>
 
     {% if utilisateur and utilisateur.role == 'auteur' %}
-        <p><a href="{{ base_url }}livres/nouveau">+ Ajouter un livre</a></p>
+        <div class="library-header-actions">
+            <a href="{{ base_url }}livres/nouveau" class="add-book-button">+ Ajouter un livre</a>
+        </div>
     {% endif %}
+</section>
 
-    <form method="get" action="{{ base_url }}livres">
-        <label for="q">Rechercher un livre ou un auteur</label>
+
+<!-- RECHERCHE -->
+
+<form method="get" action="{{ base_url }}livres" class="search-bar" role="search">
+    <div class="search-field">
+        <span aria-hidden="true">⌕</span>
         <input type="search" id="q" name="q" value="{{ recherche }}"
-               placeholder="Titre ou nom de l'auteur">
-        <button type="submit">Rechercher</button>
-        {% if recherche %}
-            <a href="{{ base_url }}livres">Réinitialiser</a>
-        {% endif %}
-    </form>
-</section>
-
-<section class="card">
-    {% if livres %}
-        <ul class="posts">
-            {% for livre in livres %}
-                <li>
-                    <h2>
-                        <a href="{{ base_url }}livres/{{ livre.id }}">
-                            {{ livre.title }}
-                        </a>
-                    </h2>
-                    <p class="muted">
-                        Par {{ livre.nom_auteur }}
-                        {% if livre.created_at %}
-                            · {{ livre.created_at }}
-                        {% endif %}
-                    </p>
-                    {% if livre.content %}
-                        <p>{{ livre.content|slice(0, 180) }}{% if livre.content|length > 180 %}…{% endif %}</p>
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>Aucun livre trouvé.</p>
+               placeholder="Rechercher un livre ou un auteur..."
+               aria-label="Rechercher un livre ou un auteur">
+    </div>
+    <button type="submit">Rechercher</button>
+    {% if recherche %}
+        <a href="{{ base_url }}livres" class="reset-link">✕ Réinitialiser</a>
     {% endif %}
-</section>
+</form>
+
+
+<!-- RÉSULTATS -->
+
+{% if livres %}
+
+    {% if recherche %}
+        <p class="results-info">Résultats pour « <strong>{{ recherche }}</strong> »</p>
+    {% endif %}
+
+    <div class="books-list">
+        {% for livre in livres %}
+            <article class="book-card">
+                <h2>
+                    <a href="{{ base_url }}livres/{{ livre.id }}">{{ livre.title }}</a>
+                </h2>
+
+                <div class="book-meta">
+                    <span>✎ {{ livre.nom_auteur }}</span>
+                    {% if livre.created_at %}
+                        <span class="date">◷ {{ livre.created_at }}</span>
+                    {% endif %}
+                </div>
+
+                {% if livre.content %}
+                    <p class="book-excerpt">{{ livre.content|slice(0, 180) }}{% if livre.content|length > 180 %}…{% endif %}</p>
+                {% else %}
+                    <p class="book-excerpt muted">Aucun résumé disponible.</p>
+                {% endif %}
+
+                <a href="{{ base_url }}livres/{{ livre.id }}" class="book-link">Lire le livre →</a>
+            </article>
+        {% endfor %}
+    </div>
+
+{% else %}
+
+    <div class="empty-state">
+        <span class="empty-icon">❧</span>
+        <h2>Aucun livre trouvé</h2>
+        {% if recherche %}
+            <p>Aucun résultat pour « {{ recherche }} ». Essayez avec d'autres mots-clés.</p>
+        {% else %}
+            <p>La bibliothèque est vide pour le moment. Revenez bientôt !</p>
+        {% endif %}
+    </div>
+
+{% endif %}
+
+
+<!-- PAGINATION -->
 
 {% if total_pages > 1 %}
-<nav aria-label="Pagination" class="card">
+<nav aria-label="Pagination" class="pagination">
     {% if page > 1 %}
         <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&page={{ page - 1 }}">← Précédent</a>
     {% endif %}
 
-    <span>Page {{ page }} / {{ total_pages }}</span>
+    <span class="page-info">Page {{ page }} / {{ total_pages }}</span>
 
     {% if page < total_pages %}
         <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&page={{ page + 1 }}">Suivant →</a>
     {% endif %}
 </nav>
 {% endif %}
+
 {% endblock %}
