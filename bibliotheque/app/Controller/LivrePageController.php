@@ -118,19 +118,20 @@ class LivrePageController
         $joinLecturesParams = [];
         // Par défaut, on n'affiche pas de statut de lecture (NULL)
         $selectStatutLecture = 'NULL AS statut_lecture';
-        
+
         if ($user && $user['role'] === 'lecteur') {
-            $leftJoinLectures = 'LEFT JOIN lectures ON lectures.id_livre = livres.id AND lectures.id_lecteur = ?';
+            $selectStatutLecture = 'lectures_details.statut AS statut_lecture';
+            $leftJoinLectures = 'LEFT JOIN lectures_details ON lectures_details.id_livre = livres.id
+                                 LEFT JOIN lectures ON lectures.id = lectures_details.id_lecture
+                                                 AND lectures.id_lecteur = ?';
             $joinLecturesParams[] = (int) $user['id'];
-            // Si l'utilisateur est un lecteur, on sélectionne le vrai statut
-            $selectStatutLecture = 'lectures.statut AS statut_lecture';
 
             if ($statutFiltre === 'non_commence') {
-                $whereConditions[] = 'lectures.id IS NULL';
+                $whereConditions[] = 'lectures_details.id IS NULL';
             } elseif ($statutFiltre === 'en_cours') {
-                $whereConditions[] = "lectures.statut = 'en_cours'";
+                $whereConditions[] = "lectures_details.statut = 'en_cours'";
             } elseif ($statutFiltre === 'termine') {
-                $whereConditions[] = "lectures.statut = 'termine'";
+                $whereConditions[] = "lectures_details.statut = 'termine'";
             }
         }
 
@@ -218,8 +219,10 @@ class LivrePageController
 
         if ($user && ($user['role'] ?? '') === 'lecteur') {
             $lecture = $this->db->runQuery(
-                'SELECT * FROM lectures
-                WHERE id_lecteur = ? AND id_livre = ?',
+                'SELECT lectures_details.*
+                 FROM lectures_details
+                 INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+                 WHERE lectures.id_lecteur = ? AND lectures_details.id_livre = ?',
                 [(int) $user['id'], (int) $id]
             )->fetch() ?: null;
         }
@@ -480,10 +483,38 @@ class LivrePageController
             return;
         }
 
+        $lecture = $this->db->runQuery(
+            "SELECT id FROM lectures
+             WHERE id_lecteur = ? AND statut = 'en_cours'
+             ORDER BY id DESC LIMIT 1",
+            [(int) $user['id']]
+        )->fetch();
+
+        if (!$lecture) {
+            $this->db->runQuery(
+                "INSERT INTO lectures (id_lecteur, role_lecteur, statut)
+                 VALUES (?, 'lecteur', 'en_cours')",
+                [(int) $user['id']]
+            );
+
+            $lecture = $this->db->runQuery(
+                'SELECT id FROM lectures
+                 WHERE id_lecteur = ? AND statut = ?
+                 ORDER BY id DESC LIMIT 1',
+                [(int) $user['id'], 'en_cours']
+            )->fetch();
+        }
+
+        if (!$lecture) {
+            $this->app->halt(500, 'Impossible de créer la lecture.');
+            return;
+        }
+
         $this->db->runQuery(
-            "INSERT OR IGNORE INTO lectures (id_lecteur, id_livre, statut)
-            VALUES (?, ?, 'en_cours')",
-            [(int) $user['id'], (int) $id]
+            "INSERT OR IGNORE INTO lectures_details
+             (id_lecture, id_livre, statut)
+             VALUES (?, ?, 'en_cours')",
+            [(int) $lecture['id'], (int) $id]
         );
 
         $this->definirMessage('success', 'Lecture commencée avec succès.');
@@ -510,24 +541,40 @@ class LivrePageController
 
         $this->verifierCsrf();
 
-        $stmt = $this->db->runQuery(
-            "UPDATE lectures
-            SET statut = 'termine', updated_at = CURRENT_TIMESTAMP
-            WHERE id_lecteur = ? AND id_livre = ?",
+        $detail = $this->db->runQuery(
+            'SELECT lectures_details.id, lectures_details.id_lecture
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             WHERE lectures.id_lecteur = ? AND lectures_details.id_livre = ?
+             ORDER BY lectures_details.id DESC LIMIT 1',
             [(int) $user['id'], (int) $id]
+        )->fetch();
+
+        if (!$detail) {
+            $this->app->halt(404, 'Lecture introuvable.');
+            return;
+        }
+
+        $this->db->runQuery(
+            "UPDATE lectures_details
+             SET statut = 'termine', updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?",
+            [(int) $detail['id']]
         );
 
-        if ($stmt->rowCount() === 0) {
-            $lecture = $this->db->runQuery(
-                'SELECT id FROM lectures
-                WHERE id_lecteur = ? AND id_livre = ?',
-                [(int) $user['id'], (int) $id]
-            )->fetch();
+        $remaining = (int) $this->db->runQuery(
+            "SELECT COUNT(*) FROM lectures_details
+             WHERE id_lecture = ? AND statut = 'en_cours'",
+            [(int) $detail['id_lecture']]
+        )->fetchColumn();
 
-            if (!$lecture) {
-                $this->app->halt(404, 'Lecture introuvable.');
-                return;
-            }
+        if ($remaining === 0) {
+            $this->db->runQuery(
+                "UPDATE lectures
+                 SET statut = 'termine', updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?",
+                [(int) $detail['id_lecture']]
+            );
         }
 
         $this->definirMessage('success', 'Livre marqué comme terminé.');

@@ -76,26 +76,29 @@ class DashboardController
         $nombreLecteurs = (int) $this->db->runQuery(
             'SELECT COUNT(DISTINCT lectures.id_lecteur)
              FROM lectures
-             INNER JOIN livres ON livres.id = lectures.id_livre
+             INNER JOIN lectures_details ON lectures_details.id_lecture = lectures.id
+             INNER JOIN livres ON livres.id = lectures_details.id_livre
              WHERE livres.id_auteur = ?',
             [$idAuteur]
         )->fetchColumn();
 
         $nombreEnCours = (int) $this->db->runQuery(
             "SELECT COUNT(*)
-             FROM lectures
-             INNER JOIN livres ON livres.id = lectures.id_livre
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             INNER JOIN livres ON livres.id = lectures_details.id_livre
              WHERE livres.id_auteur = ?
-             AND lectures.statut = 'en_cours'",
+             AND lectures_details.statut = 'en_cours'",
             [$idAuteur]
         )->fetchColumn();
 
         $nombreTerminees = (int) $this->db->runQuery(
             "SELECT COUNT(*)
-             FROM lectures
-             INNER JOIN livres ON livres.id = lectures.id_livre
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             INNER JOIN livres ON livres.id = lectures_details.id_livre
              WHERE livres.id_auteur = ?
-             AND lectures.statut = 'termine'",
+             AND lectures_details.statut = 'termine'",
             [$idAuteur]
         )->fetchColumn();
 
@@ -104,12 +107,13 @@ class DashboardController
                 livres.id,
                 livres.title,
                 COUNT(DISTINCT lectures.id_lecteur) AS nombre_lecteurs,
-                SUM(CASE WHEN lectures.statut = 'en_cours'
+                SUM(CASE WHEN lectures_details.statut = 'en_cours'
                     THEN 1 ELSE 0 END) AS lectures_en_cours,
-                SUM(CASE WHEN lectures.statut = 'termine'
+                SUM(CASE WHEN lectures_details.statut = 'termine'
                     THEN 1 ELSE 0 END) AS lectures_terminees
              FROM livres
-             LEFT JOIN lectures ON lectures.id_livre = livres.id
+             LEFT JOIN lectures_details ON lectures_details.id_livre = livres.id
+             LEFT JOIN lectures ON lectures.id = lectures_details.id_lecture
              WHERE livres.id_auteur = ?
              GROUP BY livres.id, livres.title
              ORDER BY nombre_lecteurs DESC, livres.id DESC",
@@ -137,26 +141,28 @@ class DashboardController
         $livresEnCours = $this->db->runQuery(
             "SELECT livres.id, livres.title,
                     utilisateurs.nom AS nom_auteur,
-                    lectures.updated_at
-             FROM lectures
-             INNER JOIN livres ON livres.id = lectures.id_livre
+                    lectures_details.updated_at
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             INNER JOIN livres ON livres.id = lectures_details.id_livre
              INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
              WHERE lectures.id_lecteur = ?
-             AND lectures.statut = 'en_cours'
-             ORDER BY lectures.updated_at DESC",
+             AND lectures_details.statut = 'en_cours'
+             ORDER BY lectures_details.updated_at DESC",
             [$idLecteur]
         )->fetchAll();
 
         $livresTermines = $this->db->runQuery(
             "SELECT livres.id, livres.title,
                     utilisateurs.nom AS nom_auteur,
-                    lectures.updated_at
-             FROM lectures
-             INNER JOIN livres ON livres.id = lectures.id_livre
+                    lectures_details.updated_at
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             INNER JOIN livres ON livres.id = lectures_details.id_livre
              INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
              WHERE lectures.id_lecteur = ?
-             AND lectures.statut = 'termine'
-             ORDER BY lectures.updated_at DESC",
+             AND lectures_details.statut = 'termine'
+             ORDER BY lectures_details.updated_at DESC",
             [$idLecteur]
         )->fetchAll();
 
