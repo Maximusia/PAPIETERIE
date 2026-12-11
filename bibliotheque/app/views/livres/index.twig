@@ -346,4 +346,29 @@
 </nav>
 {% endif %}
 
+<script nonce="{{ csp_nonce }}">
+document.addEventListener('DOMContentLoaded', () => {
+    const formulaire = document.querySelector('.search-bar');
+    const champRecherche = document.querySelector('#q');
+
+    if (!formulaire || !champRecherche) {
+        return;
+    }
+
+    let delai;
+
+    champRecherche.addEventListener('input', () => {
+        clearTimeout(delai);
+
+        delai = setTimeout(() => {
+            formulaire.requestSubmit();
+        }, 4000);
+    });
+
+    formulaire.addEventListener('submit', () => {
+        clearTimeout(delai);
+    });
+});
+</script>
+
 {% endblock %}
