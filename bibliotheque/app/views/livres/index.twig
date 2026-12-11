@@ -51,7 +51,7 @@
 }
 .add-book-button:hover { background: #C47A52; color: white; transform: translateY(-3px); text-decoration: none; }
 
-/* ====== RECHERCHE ====== */
+/* ====== RECHERCHE & FILTRE ====== */
 
 .search-bar {
     display: flex;
@@ -65,7 +65,7 @@
     border-radius: 16px;
     box-shadow: var(--shadow);
 }
-.search-field { position: relative; flex: 1; min-width: 220px; }
+.search-field { position: relative; flex: 2; min-width: 220px; }
 .search-field span {
     position: absolute;
     left: 1rem;
@@ -76,6 +76,19 @@
     pointer-events: none;
 }
 .search-field input { padding-left: 2.8rem; }
+
+/* Menu déroulant de catégorie */
+.filter-field { flex: 1; min-width: 180px; }
+.filter-field select {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #FFFDF9;
+    color: var(--text);
+    font: inherit;
+}
+
 .search-bar button { margin: 0; }
 .reset-link {
     padding: 0.7rem 1rem;
@@ -118,6 +131,13 @@
     font-weight: 700;
 }
 .book-meta span.date { background: #F4EBD7; color: #8A6A32; }
+
+/* Nouveau badge catégorie */
+.book-meta span.category-badge {
+    background: #E7EBDD;
+    color: var(--sage);
+}
+
 .book-excerpt { flex: 1; margin: 0 0 1.2rem; color: #5C4B40; font-size: 0.93rem; }
 .book-link {
     align-self: flex-start;
@@ -202,7 +222,7 @@
 </section>
 
 
-<!-- RECHERCHE -->
+<!-- RECHERCHE & FILTRE -->
 
 <form method="get" action="{{ base_url }}livres" class="search-bar" role="search">
     <div class="search-field">
@@ -211,8 +231,20 @@
                placeholder="Rechercher un livre ou un auteur..."
                aria-label="Rechercher un livre ou un auteur">
     </div>
+    
+    <div class="filter-field">
+        <select name="categorie" aria-label="Filtrer par catégorie">
+            <option value="">Toutes les catégories</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if categorie_selectionnee == cat.id %}selected{% endif %}>
+                    {{ cat.nom }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
     <button type="submit">Rechercher</button>
-    {% if recherche %}
+    {% if recherche or categorie_selectionnee %}
         <a href="{{ base_url }}livres" class="reset-link">✕ Réinitialiser</a>
     {% endif %}
 </form>
@@ -222,8 +254,18 @@
 
 {% if livres %}
 
-    {% if recherche %}
-        <p class="results-info">Résultats pour « <strong>{{ recherche }}</strong> »</p>
+    {% if recherche or categorie_selectionnee %}
+        <p class="results-info">
+            Résultats
+            {% if recherche %}pour « <strong>{{ recherche }}</strong> »{% endif %}
+            {% if categorie_selectionnee %}
+                {% for cat in categories %}
+                    {% if cat.id == categorie_selectionnee %}
+                        dans la catégorie <strong>{{ cat.nom }}</strong>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </p>
     {% endif %}
 
     <div class="books-list">
@@ -235,6 +277,13 @@
 
                 <div class="book-meta">
                     <span>✎ {{ livre.nom_auteur }}</span>
+                    
+                    {# --- NOUVEAU BADGE CATÉGORIE --- #}
+                    {% if livre.nom_categorie %}
+                        <span class="category-badge">🏷 {{ livre.nom_categorie }}</span>
+                    {% endif %}
+                    {# ------------------------------- #}
+
                     {% if livre.created_at %}
                         <span class="date">◷ {{ livre.created_at }}</span>
                     {% endif %}
@@ -256,8 +305,8 @@
     <div class="empty-state">
         <span class="empty-icon">❧</span>
         <h2>Aucun livre trouvé</h2>
-        {% if recherche %}
-            <p>Aucun résultat pour « {{ recherche }} ». Essayez avec d'autres mots-clés.</p>
+        {% if recherche or categorie_selectionnee %}
+            <p>Aucun résultat pour votre recherche. Essayez avec d'autres critères.</p>
         {% else %}
             <p>La bibliothèque est vide pour le moment. Revenez bientôt !</p>
         {% endif %}
@@ -271,13 +320,13 @@
 {% if total_pages > 1 %}
 <nav aria-label="Pagination" class="pagination">
     {% if page > 1 %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&page={{ page - 1 }}">← Précédent</a>
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&categorie={{ categorie_selectionnee }}&page={{ page - 1 }}">← Précédent</a>
     {% endif %}
 
     <span class="page-info">Page {{ page }} / {{ total_pages }}</span>
 
     {% if page < total_pages %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&page={{ page + 1 }}">Suivant →</a>
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&categorie={{ categorie_selectionnee }}&page={{ page + 1 }}">Suivant →</a>
     {% endif %}
 </nav>
 {% endif %}
