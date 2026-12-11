@@ -130,6 +130,8 @@ class LivrePageController
                 $whereConditions[] = 'lectures_details.id IS NULL';
             } elseif ($statutFiltre === 'en_cours') {
                 $whereConditions[] = "lectures_details.statut = 'en_cours'";
+            } elseif ($statutFiltre === 'en_attente') {
+                $whereConditions[] = "lectures_details.statut = 'en_attente'";
             } elseif ($statutFiltre === 'termine') {
                 $whereConditions[] = "lectures_details.statut = 'termine'";
             }
@@ -485,7 +487,7 @@ class LivrePageController
 
         $lecture = $this->db->runQuery(
             "SELECT id FROM lectures
-             WHERE id_lecteur = ? AND statut = 'en_cours'
+             WHERE id_lecteur = ? AND statut IN ('en_cours', 'en_attente')
              ORDER BY id DESC LIMIT 1",
             [(int) $user['id']]
         )->fetch();
@@ -499,9 +501,9 @@ class LivrePageController
 
             $lecture = $this->db->runQuery(
                 'SELECT id FROM lectures
-                 WHERE id_lecteur = ? AND statut = ?
+                 WHERE id_lecteur = ? AND statut IN (?, ?)
                  ORDER BY id DESC LIMIT 1',
-                [(int) $user['id'], 'en_cours']
+                [(int) $user['id'], 'en_cours', 'en_attente']
             )->fetch();
         }
 
@@ -510,14 +512,36 @@ class LivrePageController
             return;
         }
 
+        $emprunteurActif = $this->db->runQuery(
+            "SELECT lectures_details.id
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             WHERE lectures_details.id_livre = ?
+             AND lectures_details.statut = 'en_cours'
+             LIMIT 1",
+            [(int) $id]
+        )->fetch();
+
+        $statutDetail = $emprunteurActif ? 'en_attente' : 'en_cours';
+
         $this->db->runQuery(
             "INSERT OR IGNORE INTO lectures_details
              (id_lecture, id_livre, statut)
-             VALUES (?, ?, 'en_cours')",
-            [(int) $lecture['id'], (int) $id]
+             VALUES (?, ?, ?)" ,
+            [(int) $lecture['id'], (int) $id, $statutDetail]
         );
 
-        $this->definirMessage('success', 'Lecture commencée avec succès.');
+        $this->db->runQuery(
+            "UPDATE lectures
+             SET statut = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?",
+            [$statutDetail, (int) $lecture['id']]
+        );
+
+        $message = $statutDetail === 'en_attente'
+            ? 'Livre ajouté à votre liste d’attente.'
+            : 'Lecture commencée avec succès.';
+        $this->definirMessage('success', $message);
         $this->app->redirect('/livres/' . (int) $id);
     }
 
@@ -542,7 +566,8 @@ class LivrePageController
         $this->verifierCsrf();
 
         $detail = $this->db->runQuery(
-            'SELECT lectures_details.id, lectures_details.id_lecture
+            'SELECT lectures_details.id, lectures_details.id_lecture,
+                    lectures_details.id_livre, lectures_details.statut
              FROM lectures_details
              INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
              WHERE lectures.id_lecteur = ? AND lectures_details.id_livre = ?
@@ -555,6 +580,15 @@ class LivrePageController
             return;
         }
 
+        if ($detail['statut'] === 'en_attente') {
+            $this->afficherErreur(
+                409,
+                'Lecture en attente',
+                'Ce livre doit être disponible avant que vous puissiez le terminer.'
+            );
+            return;
+        }
+
         $this->db->runQuery(
             "UPDATE lectures_details
              SET statut = 'termine', updated_at = CURRENT_TIMESTAMP
@@ -562,20 +596,47 @@ class LivrePageController
             [(int) $detail['id']]
         );
 
-        $remaining = (int) $this->db->runQuery(
+        $prochain = $this->db->runQuery(
+            "SELECT id, id_lecture
+             FROM lectures_details
+             WHERE id_livre = ? AND statut = 'en_attente'
+             ORDER BY id ASC LIMIT 1",
+            [(int) $detail['id_livre']]
+        )->fetch();
+
+        if ($prochain) {
+            $this->db->runQuery(
+                "UPDATE lectures_details
+                 SET statut = 'en_cours', updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?",
+                [(int) $prochain['id']]
+            );
+            $this->db->runQuery(
+                "UPDATE lectures
+                 SET statut = 'en_cours', updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?",
+                [(int) $prochain['id_lecture']]
+            );
+        }
+
+        $actives = (int) $this->db->runQuery(
             "SELECT COUNT(*) FROM lectures_details
              WHERE id_lecture = ? AND statut = 'en_cours'",
             [(int) $detail['id_lecture']]
         )->fetchColumn();
+        $attentes = (int) $this->db->runQuery(
+            "SELECT COUNT(*) FROM lectures_details
+             WHERE id_lecture = ? AND statut = 'en_attente'",
+            [(int) $detail['id_lecture']]
+        )->fetchColumn();
 
-        if ($remaining === 0) {
-            $this->db->runQuery(
-                "UPDATE lectures
-                 SET statut = 'termine', updated_at = CURRENT_TIMESTAMP
-                 WHERE id = ?",
-                [(int) $detail['id_lecture']]
-            );
-        }
+        $statutLecture = $actives > 0 ? 'en_cours' : ($attentes > 0 ? 'en_attente' : 'termine');
+        $this->db->runQuery(
+            'UPDATE lectures
+             SET statut = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?',
+            [$statutLecture, (int) $detail['id_lecture']]
+        );
 
         $this->definirMessage('success', 'Livre marqué comme terminé.');
         $this->app->redirect('/livres/' . (int) $id);
@@ -589,10 +650,8 @@ class LivrePageController
         }
 
         $livres = $this->db->runQuery(
-            'SELECT livres.id, livres.title, livres.content, livres.fichier_livre, 
-                    livres.created_at, livres.updated_at, categories.nom AS nom_categorie
+            'SELECT livres.*
              FROM livres
-             LEFT JOIN categories ON categories.id = livres.id_categorie
              WHERE livres.id_auteur = ?
              ORDER BY livres.created_at DESC, livres.id DESC',
             [(int) $user['id']]
@@ -604,6 +663,85 @@ class LivrePageController
         ]);
     }
 
+    private function enregistrerFichierLivre(): ?string
+    {
+        $uploadedFiles = $this->app->request()->getUploadedFiles();
+        $fichier = $uploadedFiles['fichier_livre'] ?? null;
+
+        if (!$fichier instanceof UploadedFile) {
+            return null;
+        }
+
+        if ($fichier->getError() !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('Le fichier PDF n’a pas pu être envoyé.');
+        }
+
+        if ($fichier->getSize() > 10 * 1024 * 1024) {
+            throw new RuntimeException('Le fichier PDF ne doit pas dépasser 10 Mo.');
+        }
+
+        $nomSource = $fichier->getClientFilename();
+        $extension = strtolower(pathinfo($nomSource, PATHINFO_EXTENSION));
+        if ($extension !== 'pdf') {
+            throw new RuntimeException('Seuls les fichiers PDF sont acceptés.');
+        }
+
+        $racine = dirname(__DIR__, 2);
+        $storageDirectory = $racine . DIRECTORY_SEPARATOR . 'storage'
+            . DIRECTORY_SEPARATOR . 'livres';
+        if (!is_dir($storageDirectory)) {
+            if (!mkdir($storageDirectory, 0775, true) && !is_dir($storageDirectory)) {
+                throw new RuntimeException('Impossible de créer le dossier de stockage des PDF.');
+            }
+        }
+        @chmod($storageDirectory, 0775);
+
+        if (!is_writable($storageDirectory)) {
+            throw new RuntimeException('Le dossier storage/livres n’est pas accessible en écriture.');
+        }
+
+        $nomStocke = bin2hex(random_bytes(16)) . '.pdf';
+        $cheminRelatif = 'storage/livres/' . $nomStocke;
+        $cheminAbsolu = $storageDirectory . DIRECTORY_SEPARATOR . $nomStocke;
+
+        $ancienCwd = getcwd();
+        try {
+            if ($ancienCwd !== false && realpath($racine) !== false) {
+                chdir($racine);
+            }
+            $fichier->moveTo($cheminRelatif);
+        } catch (\Throwable $e) {
+            throw new RuntimeException('Impossible d’enregistrer le fichier PDF : ' . $e->getMessage());
+        } finally {
+            if ($ancienCwd !== false) {
+                chdir($ancienCwd);
+            }
+        }
+
+        if (!is_file($cheminAbsolu)) {
+            throw new RuntimeException('Impossible d’enregistrer le fichier PDF.');
+        }
+
+        return $cheminRelatif;
+    }
+
+    private function supprimerFichierLivre(?string $chemin): void
+    {
+        if ($chemin === null || $chemin === '') {
+            return;
+        }
+
+        $racine = dirname(__DIR__, 2);
+        $cheminComplet = $racine . DIRECTORY_SEPARATOR
+            . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $chemin);
+
+        if (str_starts_with(realpath($cheminComplet) ?: '', realpath($racine . DIRECTORY_SEPARATOR . 'storage') ?: '')
+            && is_file($cheminComplet)
+        ) {
+            unlink($cheminComplet);
+        }
+    }
+
     public function telecharger($id): void
     {
         $livre = $this->db->runQuery(
@@ -612,32 +750,30 @@ class LivrePageController
         )->fetch();
 
         if (!$livre || empty($livre['fichier_livre'])) {
-            $this->app->halt(404, 'Fichier introuvable.');
+            $this->app->halt(404, 'Aucun fichier PDF associé à ce livre.');
             return;
         }
 
-        $relativePath = (string) $livre['fichier_livre'];
-        if (strncmp($relativePath, 'storage/livres/', 15) !== 0) {
-            $this->app->halt(404, 'Fichier introuvable.');
+        $racine = dirname(__DIR__, 2);
+        $chemin = $racine . DIRECTORY_SEPARATOR
+            . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) $livre['fichier_livre']);
+
+        if (!is_file($chemin)) {
+            $this->app->halt(404, 'Fichier PDF introuvable.');
             return;
         }
 
-        $projectRoot = dirname(__DIR__, 2);
-        $fullPath = $projectRoot . DIRECTORY_SEPARATOR
-            . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
-
-        if (!is_file($fullPath)) {
-            $this->app->halt(404, 'Fichier introuvable.');
+        $contenu = file_get_contents($chemin);
+        if ($contenu === false) {
+            $this->app->halt(500, 'Impossible de lire le fichier PDF.');
             return;
         }
 
-        $filename = preg_replace('/[^a-zA-Z0-9._-]+/', '-', (string) $livre['title']);
-        $filename = trim((string) $filename, '-');
-        if ($filename === '') {
-            $filename = 'livre';
-        }
-
-        $this->app->response()->downloadFile($fullPath, $filename . '.pdf');
+        $nom = preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) $livre['title']) ?: 'livre';
+        $response = $this->app->response();
+        $response->header('Content-Type', 'application/pdf');
+        $response->header('Content-Disposition', 'inline; filename="' . $nom . '.pdf"');
+        $response->write($contenu);
     }
 
     private function definirMessage(string $type, string $message): void
@@ -646,90 +782,6 @@ class LivrePageController
             'type' => $type,
             'message' => $message
         ]);
-
         $this->session->commit();
-    }
-
-    private function afficherErreur(int $code, string $titre, string $message): void
-    {
-        $this->app->response()->status($code);
-
-        $this->app->render('errors/error', [
-            'code' => $code,
-            'titre' => $titre,
-            'message' => $message
-        ]);
-    }
-
-    private function enregistrerFichierLivre(): ?string
-    {
-        $files = $this->app->request()->getUploadedFiles();
-        if (!isset($files['fichier_livre'])) {
-            return null;
-        }
-
-        $file = $files['fichier_livre'];
-        if (!($file instanceof UploadedFile)) {
-            throw new RuntimeException('Veuillez sélectionner un seul fichier PDF.');
-        }
-
-        if ($file->getError() !== UPLOAD_ERR_OK) {
-            throw new RuntimeException('Le téléversement du fichier a échoué.');
-        }
-
-        if ($file->getSize() > 10 * 1024 * 1024) {
-            throw new RuntimeException('Le fichier PDF ne doit pas dépasser 10 Mo.');
-        }
-
-        $extension = strtolower(pathinfo($file->getClientFilename(), PATHINFO_EXTENSION));
-        $mime = mime_content_type($file->getTempName());
-        if ($extension !== 'pdf' || $mime !== 'application/pdf') {
-            throw new RuntimeException('Le fichier doit être au format PDF.');
-        }
-
-        $projectRoot = dirname(__DIR__, 2);
-        $directory = $projectRoot . DIRECTORY_SEPARATOR . 'storage'
-            . DIRECTORY_SEPARATOR . 'livres';
-
-        if (!is_dir($directory) && !mkdir($directory, 0775, true)) {
-            throw new RuntimeException('Impossible de créer le dossier de stockage.');
-        }
-
-        $relativePath = 'storage/livres/' . bin2hex(random_bytes(16)) . '.pdf';
-        $oldWorkingDirectory = getcwd();
-
-        if ($oldWorkingDirectory !== false) {
-            chdir($projectRoot);
-        }
-
-        try {
-            $file->moveTo($relativePath);
-        } catch (\Throwable $e) {
-            if ($oldWorkingDirectory !== false) {
-                chdir($oldWorkingDirectory);
-            }
-            throw new RuntimeException('Impossible d’enregistrer le fichier PDF.');
-        }
-
-        if ($oldWorkingDirectory !== false) {
-            chdir($oldWorkingDirectory);
-        }
-
-        return $relativePath;
-    }
-
-    private function supprimerFichierLivre(?string $relativePath): void
-    {
-        if (!$relativePath || strncmp($relativePath, 'storage/livres/', 15) !== 0) {
-            return;
-        }
-
-        $projectRoot = dirname(__DIR__, 2);
-        $fullPath = $projectRoot . DIRECTORY_SEPARATOR
-            . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
-
-        if (is_file($fullPath)) {
-            unlink($fullPath);
-        }
     }
 }

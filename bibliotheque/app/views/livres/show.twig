@@ -36,6 +36,8 @@
                            value="{{ csrf_token }}">
                     <button type="submit">Marquer comme terminé</button>
                 </form>
+            {% elseif lecture.statut == 'en_attente' %}
+                <p>Vous êtes en attente : ce livre est actuellement lu par un autre lecteur.</p>
             {% else %}
                 <p>Vous avez terminé ce livre.</p>
             {% endif %}

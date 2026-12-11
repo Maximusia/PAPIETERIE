@@ -134,6 +134,7 @@
 .book-meta span.status-termine { background: #D4EDDA; color: #155724; }
 .book-meta span.status-en_cours { background: #FFF3CD; color: #856404; }
 .book-meta span.status-non_commence { background: #E2E3E5; color: #383D41; }
+.book-meta span.status-en_attente { background: #D1E7DD; color: #0F5132; }
 
 .book-excerpt { flex: 1; margin: 0 0 1.2rem; color: #5C4B40; font-size: 0.93rem; }
 .book-link {
@@ -256,6 +257,7 @@
             <option value="">Tous les statuts</option>
             <option value="non_commence" {% if statut_selectionne == 'non_commence' %}selected{% endif %}>Non commencé</option>
             <option value="en_cours" {% if statut_selectionne == 'en_cours' %}selected{% endif %}>En cours</option>
+            <option value="en_attente" {% if statut_selectionne == 'en_attente' %}selected{% endif %}>En attente</option>
             <option value="termine" {% if statut_selectionne == 'termine' %}selected{% endif %}>Terminé</option>
         </select>
     </div>
@@ -300,6 +302,8 @@
                             <span class="status-termine">✓ Terminé</span>
                         {% elseif livre.statut_lecture == 'en_cours' %}
                             <span class="status-en_cours">⏳ En cours</span>
+                        {% elseif livre.statut_lecture == 'en_attente' %}
+                            <span class="status-en_attente">◷ En attente</span>
                         {% else %}
                             <span class="status-non_commence">Non commencé</span>
                         {% endif %}

@@ -102,6 +102,16 @@ class DashboardController
             [$idAuteur]
         )->fetchColumn();
 
+        $nombreAttentes = (int) $this->db->runQuery(
+            "SELECT COUNT(*)
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             INNER JOIN livres ON livres.id = lectures_details.id_livre
+             WHERE livres.id_auteur = ?
+             AND lectures_details.statut = 'en_attente'",
+            [$idAuteur]
+        )->fetchColumn();
+
         $statistiquesLivres = $this->db->runQuery(
             "SELECT
                 livres.id,
@@ -128,6 +138,7 @@ class DashboardController
             'nombre_livres' => $nombreLivres,
             'nombre_lecteurs' => $nombreLecteurs,
             'nombre_en_cours' => $nombreEnCours,
+            'nombre_en_attente' => $nombreAttentes,
             'nombre_terminees' => $nombreTerminees,
             'statistiques_livres' => $statistiquesLivres,
             'livre_plus_lu' => $livrePlusLu
@@ -166,9 +177,24 @@ class DashboardController
             [$idLecteur]
         )->fetchAll();
 
+        $livresEnAttente = $this->db->runQuery(
+            "SELECT livres.id, livres.title,
+                    utilisateurs.nom AS nom_auteur,
+                    lectures_details.updated_at
+             FROM lectures_details
+             INNER JOIN lectures ON lectures.id = lectures_details.id_lecture
+             INNER JOIN livres ON livres.id = lectures_details.id_livre
+             INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
+             WHERE lectures.id_lecteur = ?
+             AND lectures_details.statut = 'en_attente'
+             ORDER BY lectures_details.updated_at DESC",
+            [$idLecteur]
+        )->fetchAll();
+
         $nombreEnCours = count($livresEnCours);
         $nombreTerminees = count($livresTermines);
-        $totalLectures = $nombreEnCours + $nombreTerminees;
+        $nombreEnAttente = count($livresEnAttente);
+        $totalLectures = $nombreEnCours + $nombreEnAttente + $nombreTerminees;
 
         $tauxTermine = $totalLectures > 0
             ? round(($nombreTerminees / $totalLectures) * 100)
@@ -179,8 +205,10 @@ class DashboardController
             'type_dashboard' => 'lecteur',
             'livres_en_cours' => $livresEnCours,
             'livres_termines' => $livresTermines,
+            'livres_en_attente' => $livresEnAttente,
             'nombre_en_cours' => $nombreEnCours,
             'nombre_terminees' => $nombreTerminees,
+            'nombre_en_attente' => $nombreEnAttente,
             'total_lectures' => $totalLectures,
             'taux_termine' => $tauxTermine
         ]);

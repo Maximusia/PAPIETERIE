@@ -71,3 +71,5 @@ $router->post('/admin/demandes-auteur/@id:[0-9]+', [AdminDemandeAuteurController
         });
     }
 }, [SecurityHeadersMiddleware::class]);
+
+$router->get('/livres/@id:[0-9]+/telecharger', [LivrePageController::class, 'telecharger']);
