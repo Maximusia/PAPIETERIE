@@ -202,25 +202,81 @@
 </section>
 
 
-<!-- RECHERCHE -->
 
-<form method="get" action="{{ base_url }}livres" class="search-bar" role="search">
+<!-- RECHERCHE, TRI ET FILTRES -->
+
+<form method="get" action="{{ base_url }}livres"
+      class="search-bar" role="search">
+
     <div class="search-field">
         <span aria-hidden="true">⌕</span>
-        <input type="search" id="q" name="q" value="{{ recherche }}"
+        <input type="search"
+               id="q"
+               name="q"
+               value="{{ recherche }}"
                placeholder="Rechercher un livre ou un auteur..."
                aria-label="Rechercher un livre ou un auteur">
     </div>
-    <button type="submit">Rechercher</button>
-    {% if recherche %}
-        <a href="{{ base_url }}livres" class="reset-link">✕ Réinitialiser</a>
+
+    <select name="tri" aria-label="Trier les livres">
+        <option value="recent" {% if tri == 'recent' %}selected{% endif %}>
+            Plus récents
+        </option>
+        <option value="ancien" {% if tri == 'ancien' %}selected{% endif %}>
+            Plus anciens
+        </option>
+        <option value="titre_asc" {% if tri == 'titre_asc' %}selected{% endif %}>
+            Titre A à Z
+        </option>
+        <option value="titre_desc" {% if tri == 'titre_desc' %}selected{% endif %}>
+            Titre Z à A
+        </option>
+        <option value="auteur_asc" {% if tri == 'auteur_asc' %}selected{% endif %}>
+            Auteur A à Z
+        </option>
+    </select>
+
+    <select name="auteur" aria-label="Filtrer par auteur">
+        <option value="0">Tous les auteurs</option>
+        {% for item in auteurs %}
+            <option value="{{ item.id }}"
+                {% if auteur_selectionne == item.id %}selected{% endif %}>
+                {{ item.nom }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <select name="periode" aria-label="Filtrer par période">
+        <option value="">Toutes les périodes</option>
+        <option value="7j" {% if periode == '7j' %}selected{% endif %}>
+            7 derniers jours
+        </option>
+        <option value="30j" {% if periode == '30j' %}selected{% endif %}>
+            30 derniers jours
+        </option>
+        <option value="365j" {% if periode == '365j' %}selected{% endif %}>
+            1 dernière année
+        </option>
+    </select>
+
+    <button type="submit">Appliquer</button>
+
+    {% if recherche or auteur_selectionne > 0 or periode or tri != 'recent' %}
+        <a href="{{ base_url }}livres" class="reset-link">
+            ✕ Réinitialiser
+        </a>
     {% endif %}
+
 </form>
 
 
 <!-- RÉSULTATS -->
 
 {% if livres %}
+
+    <p class="results-info">
+        {{ total }} livre(s) trouvé(s)
+    </p>
 
     {% if recherche %}
         <p class="results-info">Résultats pour « <strong>{{ recherche }}</strong> »</p>
@@ -270,15 +326,23 @@
 
 {% if total_pages > 1 %}
 <nav aria-label="Pagination" class="pagination">
+
     {% if page > 1 %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&page={{ page - 1 }}">← Précédent</a>
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri }}&auteur={{ auteur_selectionne }}&periode={{ periode }}&page={{ page - 1 }}">
+            ← Précédent
+        </a>
     {% endif %}
 
-    <span class="page-info">Page {{ page }} / {{ total_pages }}</span>
+    <span class="page-info">
+        Page {{ page }} / {{ total_pages }}
+    </span>
 
     {% if page < total_pages %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&page={{ page + 1 }}">Suivant →</a>
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri }}&auteur={{ auteur_selectionne }}&periode={{ periode }}&page={{ page + 1 }}">
+            Suivant →
+        </a>
     {% endif %}
+
 </nav>
 {% endif %}
 

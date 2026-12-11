@@ -69,48 +69,115 @@ class LivrePageController
     }
     
 
-    public function index(): void
-    {
-        $query = trim((string) ($_GET['q'] ?? ''));
-        $page = max(1, (int) ($_GET['page'] ?? 1));
-        $perPage = 5;
-        $offset = ($page - 1) * $perPage;
+    
+public function index(): void
+{
+    // Récupération des critères
+    $query = trim((string) ($_GET['q'] ?? ''));
+    $tri = (string) ($_GET['tri'] ?? 'recent');
+    $auteur = (int) ($_GET['auteur'] ?? 0);
+    $periode = (string) ($_GET['periode'] ?? '');
 
-        $where = '';
-        $params = [];
+    $page = max(1, (int) ($_GET['page'] ?? 1));
+    $perPage = 5;
+    $offset = ($page - 1) * $perPage;
 
-        if ($query !== '') {
-            $where = 'WHERE livres.title LIKE ? OR utilisateurs.nom LIKE ?';
-            $params = ['%' . $query . '%', '%' . $query . '%'];
-        }
+    // Tri autorisé
+    $tris = [
+        'recent' => 'livres.created_at DESC',
+        'ancien' => 'livres.created_at ASC',
+        'titre_asc' => 'livres.title ASC',
+        'titre_desc' => 'livres.title DESC',
+        'auteur_asc' => 'utilisateurs.nom ASC'
+    ];
 
-        $total = (int) $this->db->runQuery(
-            'SELECT COUNT(*) FROM livres
-             INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
-             ' . $where,
-            $params
-        )->fetchColumn();
-
-        $livres = $this->db->runQuery(
-            'SELECT livres.id, livres.title, livres.content,
-                    livres.id_auteur, livres.created_at,
-                    utilisateurs.nom AS nom_auteur
-             FROM livres
-             INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
-             ' . $where . '
-             ORDER BY livres.created_at DESC
-             LIMIT ? OFFSET ?',
-            array_merge($params, [$perPage, $offset])
-        )->fetchAll();
-
-        $this->app->render('livres/index', [
-            'livres' => $livres,
-            'recherche' => $query,
-            'page' => $page,
-            'total_pages' => max(1, (int) ceil($total / $perPage)),
-            'utilisateur' => $this->utilisateur()
-        ]);
+    if (!isset($tris[$tri])) {
+        $tri = 'recent';
     }
+
+    // Construction des conditions SQL
+    $conditions = [];
+    $params = [];
+
+    if ($query !== '') {
+        $conditions[] = '(livres.title LIKE ? OR utilisateurs.nom LIKE ?)';
+        $params[] = '%' . $query . '%';
+        $params[] = '%' . $query . '%';
+    }
+
+    if ($auteur > 0) {
+        $conditions[] = 'livres.id_auteur = ?';
+        $params[] = $auteur;
+    }
+
+    // Filtre par période
+    $periodes = [
+        '7j' => '-7 days',
+        '30j' => '-30 days',
+        '365j' => '-365 days'
+    ];
+
+    if (isset($periodes[$periode])) {
+        $conditions[] = "date(livres.created_at) >= date('now', ?)";
+        $params[] = $periodes[$periode];
+    } else {
+        $periode = '';
+    }
+
+    $where = count($conditions) > 0
+        ? 'WHERE ' . implode(' AND ', $conditions)
+        : '';
+
+    // Nombre total de résultats
+    $total = (int) $this->db->runQuery(
+        'SELECT COUNT(*)
+         FROM livres
+         INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
+         ' . $where,
+        $params
+    )->fetchColumn();
+
+    // Liste des livres
+    $livres = $this->db->runQuery(
+        'SELECT livres.id, livres.title, livres.content,
+                livres.id_auteur, livres.created_at,
+                utilisateurs.nom AS nom_auteur
+         FROM livres
+         INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
+         ' . $where . '
+         ORDER BY ' . $tris[$tri] . ', livres.id DESC
+         LIMIT ? OFFSET ?',
+        array_merge($params, [$perPage, $offset])
+    )->fetchAll();
+
+    // Liste des auteurs pour le filtre
+    $auteurs = $this->db->runQuery(
+        'SELECT DISTINCT utilisateurs.id, utilisateurs.nom
+         FROM utilisateurs
+         INNER JOIN livres ON livres.id_auteur = utilisateurs.id
+         ORDER BY utilisateurs.nom ASC'
+    )->fetchAll();
+
+    $totalPages = max(1, (int) ceil($total / $perPage));
+
+    // Éviter une page vide si les filtres changent
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $this->app->render('livres/index', [
+        'livres' => $livres,
+        'recherche' => $query,
+        'tri' => $tri,
+        'auteur_selectionne' => $auteur,
+        'periode' => $periode,
+        'auteurs' => $auteurs,
+        'page' => $page,
+        'total_pages' => $totalPages,
+        'total' => $total,
+        'utilisateur' => $this->utilisateur()
+    ]);
+}
 
     
     public function show($id): void
