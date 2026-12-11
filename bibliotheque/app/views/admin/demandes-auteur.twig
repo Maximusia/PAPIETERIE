@@ -172,11 +172,68 @@
         <p>Examinez les demandes et acceptez ou refusez chaque candidature.</p>
     </div>
     <div class="pending-count">
-        <strong>{{ demandes|length }}</strong>
+        <strong>{{ total_en_attente }}</strong>
         <span>en attente</span>
     </div>
 </section>
 
+
+<section class="card">
+    <h2>Rechercher et filtrer les demandes</h2>
+
+    <form method="get" action="{{ base_url }}admin/demandes-auteur">
+
+        <p>
+            <label for="q">Nom ou adresse e-mail</label><br>
+            <input
+                type="search"
+                id="q"
+                name="q"
+                value="{{ recherche }}"
+                placeholder="Rechercher un candidat..."
+            >
+        </p>
+
+        <p>
+            <label for="tri">Trier par</label><br>
+            <select name="tri" id="tri">
+                <option value="recent" {% if tri == 'recent' %}selected{% endif %}>
+                    Plus récentes
+                </option>
+                <option value="ancien" {% if tri == 'ancien' %}selected{% endif %}>
+                    Plus anciennes
+                </option>
+                <option value="nom_asc" {% if tri == 'nom_asc' %}selected{% endif %}>
+                    Nom A-Z
+                </option>
+                <option value="nom_desc" {% if tri == 'nom_desc' %}selected{% endif %}>
+                    Nom Z-A
+                </option>
+            </select>
+        </p>
+
+        <p>
+            <label for="statut">Filtrer par statut</label><br>
+            <select name="statut" id="statut">
+                <option value="en_attente" {% if statut_selectionne == 'en_attente' %}selected{% endif %}>
+                    En attente
+                </option>
+                <option value="acceptee" {% if statut_selectionne == 'acceptee' %}selected{% endif %}>
+                    Acceptées
+                </option>
+                <option value="refusee" {% if statut_selectionne == 'refusee' %}selected{% endif %}>
+                    Refusées
+                </option>
+                <option value="tous" {% if statut_selectionne == 'tous' %}selected{% endif %}>
+                    Toutes les demandes
+                </option>
+            </select>
+        </p>
+
+        <button type="submit">Appliquer</button>
+        <a href="{{ base_url }}admin/demandes-auteur">Réinitialiser</a>
+    </form>
+</section>
 
 <!-- LISTE -->
 
@@ -184,8 +241,8 @@
 
     <div class="empty-state">
         <span class="empty-icon">✓</span>
-        <h2>Aucune demande en attente</h2>
-        <p>Toutes les demandes ont été traitées.</p>
+        <h2>Aucune demande trouvée</h2>
+        <p>Aucune demande ne correspond à vos critères de recherche.</p>
     </div>
 
 {% else %}
@@ -198,26 +255,75 @@
                         <th>Candidat</th>
                         <th>Email</th>
                         <th>Date de demande</th>
+                        <th>Statut</th>
                         <th>Décision</th>
                     </tr>
                 </thead>
+
                 <tbody>
                     {% for demande in demandes %}
                         <tr>
                             <td>
                                 <div class="user-cell">
-                                    <span class="user-avatar-lg">{{ demande.nom|first|upper }}</span>
+                                    <span class="user-avatar-lg">
+                                        {{ demande.nom|first|upper }}
+                                    </span>
                                     <span class="user-name">{{ demande.nom }}</span>
                                 </div>
                             </td>
+
                             <td class="email-cell">{{ demande.email }}</td>
-                            <td><span class="date-badge">◷ {{ demande.date_demande }}</span></td>
+
                             <td>
-                                <form method="post" action="{{ base_url }}admin/demandes-auteur/{{ demande.id }}" class="decision-form">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <button type="submit" name="decision" value="acceptee" class="btn-accept">✓ Accepter</button>
-                                    <button type="submit" name="decision" value="refusee" class="btn-refuse">✕ Refuser</button>
-                                </form>
+                                <span class="date-badge">
+                                    ◷ {{ demande.date_demande }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if demande.statut == 'en_attente' %}
+                                    <span class="date-badge">En attente</span>
+                                {% elseif demande.statut == 'acceptee' %}
+                                    <span class="date-badge">Acceptée</span>
+                                {% else %}
+                                    <span class="date-badge">Refusée</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if demande.statut == 'en_attente' %}
+                                    <form
+                                        method="post"
+                                        action="{{ base_url }}admin/demandes-auteur/{{ demande.id }}"
+                                        class="decision-form"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token }}"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            name="decision"
+                                            value="acceptee"
+                                            class="btn-accept"
+                                        >
+                                            ✓ Accepter
+                                        </button>
+
+                                        <button
+                                            type="submit"
+                                            name="decision"
+                                            value="refusee"
+                                            class="btn-refuse"
+                                        >
+                                            ✕ Refuser
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="muted">Déjà traitée</span>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}

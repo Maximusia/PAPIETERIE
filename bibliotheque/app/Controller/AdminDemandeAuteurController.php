@@ -72,27 +72,84 @@ class AdminDemandeAuteurController
         $this->session->commit();
     }
 
+
     public function index(): void
     {
         if (!$this->exigerAdministrateur()) {
             return;
         }
 
+        // Critères de recherche
+        $recherche = trim((string) ($_GET['q'] ?? ''));
+        $tri = (string) ($_GET['tri'] ?? 'recent');
+        $statut = (string) ($_GET['statut'] ?? 'en_attente');
+
+        // Tri autorisé
+        $tris = [
+            'recent' => 'demandes_auteur.date_demande DESC',
+            'ancien' => 'demandes_auteur.date_demande ASC',
+            'nom_asc' => 'utilisateurs.nom COLLATE NOCASE ASC',
+            'nom_desc' => 'utilisateurs.nom COLLATE NOCASE DESC'
+        ];
+
+        if (!isset($tris[$tri])) {
+            $tri = 'recent';
+        }
+
+        // Statuts autorisés
+        $statuts = ['en_attente', 'acceptee', 'refusee', 'tous'];
+
+        if (!in_array($statut, $statuts, true)) {
+            $statut = 'en_attente';
+        }
+
+        // Construction des conditions
+        $conditions = [];
+        $params = [];
+
+        if ($statut !== 'tous') {
+            $conditions[] = 'demandes_auteur.statut = ?';
+            $params[] = $statut;
+        }
+
+        if ($recherche !== '') {
+            $conditions[] = '(utilisateurs.nom LIKE ? OR utilisateurs.email LIKE ?)';
+            $params[] = '%' . $recherche . '%';
+            $params[] = '%' . $recherche . '%';
+        }
+
+        $where = count($conditions) > 0
+            ? 'WHERE ' . implode(' AND ', $conditions)
+            : '';
+
+        // Récupération des demandes filtrées
         $demandes = $this->db->runQuery(
             "SELECT demandes_auteur.id,
-                    demandes_auteur.statut,
-                    demandes_auteur.date_demande,
-                    utilisateurs.nom,
-                    utilisateurs.email
-             FROM demandes_auteur
-             INNER JOIN utilisateurs
-                ON utilisateurs.id = demandes_auteur.id_utilisateur
-             WHERE demandes_auteur.statut = 'en_attente'
-             ORDER BY demandes_auteur.date_demande ASC"
+                demandes_auteur.statut,
+                demandes_auteur.date_demande,
+                utilisateurs.nom,
+                utilisateurs.email
+         FROM demandes_auteur
+         INNER JOIN utilisateurs
+            ON utilisateurs.id = demandes_auteur.id_utilisateur
+         $where
+         ORDER BY {$tris[$tri]}, demandes_auteur.id DESC",
+            $params
         )->fetchAll();
 
+        // Compteur global des demandes en attente
+        $totalEnAttente = (int) $this->db->runQuery(
+            "SELECT COUNT(*)
+         FROM demandes_auteur
+         WHERE statut = 'en_attente'"
+        )->fetchColumn();
+
         $this->app->render('admin/demandes-auteur', [
-            'demandes' => $demandes
+            'demandes' => $demandes,
+            'recherche' => $recherche,
+            'tri' => $tri,
+            'statut_selectionne' => $statut,
+            'total_en_attente' => $totalEnAttente
         ]);
     }
 
