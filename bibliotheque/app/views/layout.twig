@@ -164,6 +164,11 @@ ul.posts li {
 }
 ul.posts li:hover { background: #F4E7D6; transform: translateX(4px); }
 ul.posts h2 { margin: 0 0 0.5rem; color: var(--text); }
+.livre-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.75rem; }
+.livre-actions form { margin: 0; }
+.livre-actions form button { margin-top: 0; }
+.danger-button { min-height: 36px; padding: 0.45rem 0.75rem; background: var(--danger); box-shadow: none; }
+.danger-button:hover:not(:disabled) { background: #963E35; box-shadow: none; }
 
 /* 10. TABLEAU DE BORD */
 .dashboard-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }

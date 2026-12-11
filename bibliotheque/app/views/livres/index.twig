@@ -1,3 +1,4 @@
+
 {% extends 'layout.twig' %}
 
 {% block title %}Bibliothèque - Ma Lecture{% endblock %}
@@ -34,9 +35,19 @@
     letter-spacing: 0.15em;
     text-transform: uppercase;
 }
-.library-header h1 { color: #FFF9F0; margin: 0.3rem 0 0.5rem; }
-.library-header p { color: #E5D6C5; margin: 0; }
-.library-header-actions { position: relative; z-index: 1; margin-top: 1.4rem; }
+.library-header h1 {
+    color: #FFF9F0;
+    margin: 0.3rem 0 0.5rem;
+}
+.library-header p {
+    color: #E5D6C5;
+    margin: 0;
+}
+.library-header-actions {
+    position: relative;
+    z-index: 1;
+    margin-top: 1.4rem;
+}
 .add-book-button {
     display: inline-flex;
     align-items: center;
@@ -49,9 +60,14 @@
     box-shadow: 0 6px 18px rgba(182, 107, 69, 0.35);
     transition: 0.25s;
 }
-.add-book-button:hover { background: #C47A52; color: white; transform: translateY(-3px); text-decoration: none; }
+.add-book-button:hover {
+    background: #C47A52;
+    color: white;
+    transform: translateY(-3px);
+    text-decoration: none;
+}
 
-/* ====== RECHERCHE ====== */
+/* ====== RECHERCHE ET FILTRES ====== */
 
 .search-bar {
     display: flex;
@@ -65,7 +81,13 @@
     border-radius: 16px;
     box-shadow: var(--shadow);
 }
-.search-field { position: relative; flex: 1; min-width: 220px; }
+
+.search-field {
+    position: relative;
+    flex: 2;
+    min-width: 220px;
+}
+
 .search-field span {
     position: absolute;
     left: 1rem;
@@ -75,8 +97,30 @@
     font-size: 1.1rem;
     pointer-events: none;
 }
-.search-field input { padding-left: 2.8rem; }
-.search-bar button { margin: 0; }
+
+.search-field input {
+    padding-left: 2.8rem;
+}
+
+.filter-field {
+    flex: 1;
+    min-width: 160px;
+}
+
+.filter-field select {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #FFFDF9;
+    color: var(--text);
+    font: inherit;
+}
+
+.search-bar button {
+    margin: 0;
+}
+
 .reset-link {
     padding: 0.7rem 1rem;
     background: #EDE2D3;
@@ -85,14 +129,32 @@
     font-weight: 600;
     font-size: 0.9rem;
 }
-.reset-link:hover { background: #E1D0BC; color: var(--text); text-decoration: none; }
+
+.reset-link:hover {
+    background: #E1D0BC;
+    color: var(--text);
+    text-decoration: none;
+}
 
 /* ====== RÉSULTATS ====== */
 
-.results-info { margin: 0 0 1.2rem; color: var(--muted); font-size: 0.92rem; font-weight: 600; }
-.results-info strong { color: var(--accent); }
+.results-info {
+    margin: 0 0 1.2rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
 
-.books-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem; }
+.results-info strong {
+    color: var(--accent);
+}
+
+.books-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.3rem;
+}
+
 .book-card {
     display: flex;
     flex-direction: column;
@@ -104,11 +166,32 @@
     box-shadow: var(--shadow);
     transition: 0.25s ease;
 }
-.book-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
-.book-card h2 { margin: 0 0 0.6rem; font-size: 1.25rem; }
-.book-card h2 a { color: var(--text); }
-.book-card h2 a:hover { color: var(--accent); }
-.book-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+
+.book-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+}
+
+.book-card h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.25rem;
+}
+
+.book-card h2 a {
+    color: var(--text);
+}
+
+.book-card h2 a:hover {
+    color: var(--accent);
+}
+
+.book-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+}
+
 .book-meta span {
     padding: 0.3rem 0.75rem;
     background: var(--sage-light);
@@ -117,8 +200,24 @@
     font-size: 0.78rem;
     font-weight: 700;
 }
-.book-meta span.date { background: #F4EBD7; color: #8A6A32; }
-.book-excerpt { flex: 1; margin: 0 0 1.2rem; color: #5C4B40; font-size: 0.93rem; }
+
+.book-meta span.date {
+    background: #F4EBD7;
+    color: #8A6A32;
+}
+
+.book-meta span.category-badge {
+    background: #E7EBDD;
+    color: var(--sage);
+}
+
+.book-excerpt {
+    flex: 1;
+    margin: 0 0 1.2rem;
+    color: #5C4B40;
+    font-size: 0.93rem;
+}
+
 .book-link {
     align-self: flex-start;
     padding: 0.6rem 1rem;
@@ -129,7 +228,13 @@
     font-size: 0.88rem;
     transition: 0.2s;
 }
-.book-link:hover { background: var(--accent); color: white; text-decoration: none; transform: translateX(3px); }
+
+.book-link:hover {
+    background: var(--accent);
+    color: white;
+    text-decoration: none;
+    transform: translateX(3px);
+}
 
 /* ====== AUCUN RÉSULTAT ====== */
 
@@ -141,9 +246,23 @@
     border-radius: 16px;
     color: var(--muted);
 }
-.empty-state .empty-icon { display: block; margin-bottom: 0.8rem; color: var(--gold); font-size: 3rem; line-height: 1; }
-.empty-state h2 { margin: 0 0 0.4rem; font-size: 1.2rem; }
-.empty-state p { margin: 0; }
+
+.empty-state .empty-icon {
+    display: block;
+    margin-bottom: 0.8rem;
+    color: var(--gold);
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.empty-state h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.2rem;
+}
+
+.empty-state p {
+    margin: 0;
+}
 
 /* ====== PAGINATION ====== */
 
@@ -155,6 +274,7 @@
     gap: 1rem;
     margin-top: 2rem;
 }
+
 .pagination a {
     padding: 0.7rem 1.2rem;
     background: var(--panel);
@@ -166,19 +286,47 @@
     box-shadow: var(--shadow);
     transition: 0.2s;
 }
-.pagination a:hover { background: var(--accent); border-color: var(--accent); color: white; text-decoration: none; transform: translateY(-2px); }
-.pagination .page-info { color: var(--muted); font-weight: 600; font-size: 0.92rem; }
+
+.pagination a:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    text-decoration: none;
+    transform: translateY(-2px);
+}
+
+.pagination .page-info {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.92rem;
+}
 
 /* ====== RESPONSIVE ====== */
 
 @media (max-width: 800px) {
-    .books-list { grid-template-columns: 1fr; }
+    .books-list {
+        grid-template-columns: 1fr;
+    }
 }
+
 @media (max-width: 480px) {
-    .library-header { padding: 1.4rem; }
-    .library-header::after { display: none; }
-    .search-bar button, .reset-link { width: 100%; text-align: center; }
-    .book-card { padding: 1.3rem; }
+    .library-header {
+        padding: 1.4rem;
+    }
+
+    .library-header::after {
+        display: none;
+    }
+
+    .search-bar button,
+    .reset-link {
+        width: 100%;
+        text-align: center;
+    }
+
+    .book-card {
+        padding: 1.3rem;
+    }
 }
 
 </style>
@@ -196,18 +344,22 @@
 
     {% if utilisateur and utilisateur.role == 'auteur' %}
         <div class="library-header-actions">
-            <a href="{{ base_url }}livres/nouveau" class="add-book-button">+ Ajouter un livre</a>
+            <a href="{{ base_url }}livres/nouveau" class="add-book-button">
+                + Ajouter un livre
+            </a>
         </div>
     {% endif %}
 </section>
 
 
-
 <!-- RECHERCHE, TRI ET FILTRES -->
 
-<form method="get" action="{{ base_url }}livres"
-      class="search-bar" role="search">
+<form method="get"
+      action="{{ base_url }}livres"
+      class="search-bar"
+      role="search">
 
+    <!-- Recherche textuelle -->
     <div class="search-field">
         <span aria-hidden="true">⌕</span>
         <input type="search"
@@ -218,50 +370,72 @@
                aria-label="Rechercher un livre ou un auteur">
     </div>
 
-    <select name="tri" aria-label="Trier les livres">
-        <option value="recent" {% if tri == 'recent' %}selected{% endif %}>
-            Plus récents
-        </option>
-        <option value="ancien" {% if tri == 'ancien' %}selected{% endif %}>
-            Plus anciens
-        </option>
-        <option value="titre_asc" {% if tri == 'titre_asc' %}selected{% endif %}>
-            Titre A à Z
-        </option>
-        <option value="titre_desc" {% if tri == 'titre_desc' %}selected{% endif %}>
-            Titre Z à A
-        </option>
-        <option value="auteur_asc" {% if tri == 'auteur_asc' %}selected{% endif %}>
-            Auteur A à Z
-        </option>
-    </select>
-
-    <select name="auteur" aria-label="Filtrer par auteur">
-        <option value="0">Tous les auteurs</option>
-        {% for item in auteurs %}
-            <option value="{{ item.id }}"
-                {% if auteur_selectionne == item.id %}selected{% endif %}>
-                {{ item.nom }}
+    <!-- Tri -->
+    <div class="filter-field">
+        <select name="tri" aria-label="Trier les livres">
+            <option value="recent" {% if tri == 'recent' %}selected{% endif %}>
+                Plus récents
             </option>
-        {% endfor %}
-    </select>
+            <option value="ancien" {% if tri == 'ancien' %}selected{% endif %}>
+                Plus anciens
+            </option>
+            <option value="titre_asc" {% if tri == 'titre_asc' %}selected{% endif %}>
+                Titre A à Z
+            </option>
+            <option value="titre_desc" {% if tri == 'titre_desc' %}selected{% endif %}>
+                Titre Z à A
+            </option>
+            <option value="auteur_asc" {% if tri == 'auteur_asc' %}selected{% endif %}>
+                Auteur A à Z
+            </option>
+        </select>
+    </div>
 
-    <select name="periode" aria-label="Filtrer par période">
-        <option value="">Toutes les périodes</option>
-        <option value="7j" {% if periode == '7j' %}selected{% endif %}>
-            7 derniers jours
-        </option>
-        <option value="30j" {% if periode == '30j' %}selected{% endif %}>
-            30 derniers jours
-        </option>
-        <option value="365j" {% if periode == '365j' %}selected{% endif %}>
-            1 dernière année
-        </option>
-    </select>
+    <!-- Filtre par auteur -->
+    <div class="filter-field">
+        <select name="auteur" aria-label="Filtrer par auteur">
+            <option value="0">Tous les auteurs</option>
+            {% for item in auteurs %}
+                <option value="{{ item.id }}"
+                    {% if auteur_selectionne == item.id %}selected{% endif %}>
+                    {{ item.nom }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Filtre par période -->
+    <div class="filter-field">
+        <select name="periode" aria-label="Filtrer par période">
+            <option value="">Toutes les périodes</option>
+            <option value="7j" {% if periode == '7j' %}selected{% endif %}>
+                7 derniers jours
+            </option>
+            <option value="30j" {% if periode == '30j' %}selected{% endif %}>
+                30 derniers jours
+            </option>
+            <option value="365j" {% if periode == '365j' %}selected{% endif %}>
+                1 dernière année
+            </option>
+        </select>
+    </div>
+
+    <!-- Filtre par catégorie -->
+    <div class="filter-field">
+        <select name="categorie" aria-label="Filtrer par catégorie">
+            <option value="">Toutes les catégories</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}"
+                    {% if categorie_selectionnee == cat.id %}selected{% endif %}>
+                    {{ cat.nom }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
 
     <button type="submit">Appliquer</button>
 
-    {% if recherche or auteur_selectionne > 0 or periode or tri != 'recent' %}
+    {% if recherche or auteur_selectionne > 0 or periode or tri != 'recent' or categorie_selectionnee %}
         <a href="{{ base_url }}livres" class="reset-link">
             ✕ Réinitialiser
         </a>
@@ -278,31 +452,63 @@
         {{ total }} livre(s) trouvé(s)
     </p>
 
-    {% if recherche %}
-        <p class="results-info">Résultats pour « <strong>{{ recherche }}</strong> »</p>
+    {% if recherche or categorie_selectionnee %}
+        <p class="results-info">
+            Résultats
+            {% if recherche %}
+                pour « <strong>{{ recherche }}</strong> »
+            {% endif %}
+
+            {% if categorie_selectionnee %}
+                {% for cat in categories %}
+                    {% if cat.id == categorie_selectionnee %}
+                        dans la catégorie <strong>{{ cat.nom }}</strong>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </p>
     {% endif %}
 
     <div class="books-list">
         {% for livre in livres %}
             <article class="book-card">
+
                 <h2>
-                    <a href="{{ base_url }}livres/{{ livre.id }}">{{ livre.title }}</a>
+                    <a href="{{ base_url }}livres/{{ livre.id }}">
+                        {{ livre.title }}
+                    </a>
                 </h2>
 
                 <div class="book-meta">
                     <span>✎ {{ livre.nom_auteur }}</span>
+
+                    {% if livre.nom_categorie %}
+                        <span class="category-badge">
+                            🏷 {{ livre.nom_categorie }}
+                        </span>
+                    {% endif %}
+
                     {% if livre.created_at %}
-                        <span class="date">◷ {{ livre.created_at }}</span>
+                        <span class="date">
+                            ◷ {{ livre.created_at }}
+                        </span>
                     {% endif %}
                 </div>
 
                 {% if livre.content %}
-                    <p class="book-excerpt">{{ livre.content|slice(0, 180) }}{% if livre.content|length > 180 %}…{% endif %}</p>
+                    <p class="book-excerpt">
+                        {{ livre.content|slice(0, 180) }}{% if livre.content|length > 180 %}…{% endif %}
+                    </p>
                 {% else %}
-                    <p class="book-excerpt muted">Aucun résumé disponible.</p>
+                    <p class="book-excerpt muted">
+                        Aucun résumé disponible.
+                    </p>
                 {% endif %}
 
-                <a href="{{ base_url }}livres/{{ livre.id }}" class="book-link">Lire le livre →</a>
+                <a href="{{ base_url }}livres/{{ livre.id }}" class="book-link">
+                    Lire le livre →
+                </a>
+
             </article>
         {% endfor %}
     </div>
@@ -312,10 +518,17 @@
     <div class="empty-state">
         <span class="empty-icon">❧</span>
         <h2>Aucun livre trouvé</h2>
-        {% if recherche %}
-            <p>Aucun résultat pour « {{ recherche }} ». Essayez avec d'autres mots-clés.</p>
+
+        {% if recherche or categorie_selectionnee or auteur_selectionne > 0 or periode %}
+            <p>
+                Aucun résultat pour vos critères.
+                Essayez avec d'autres filtres.
+            </p>
         {% else %}
-            <p>La bibliothèque est vide pour le moment. Revenez bientôt !</p>
+            <p>
+                La bibliothèque est vide pour le moment.
+                Revenez bientôt !
+            </p>
         {% endif %}
     </div>
 
@@ -328,7 +541,7 @@
 <nav aria-label="Pagination" class="pagination">
 
     {% if page > 1 %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri }}&auteur={{ auteur_selectionne }}&periode={{ periode }}&page={{ page - 1 }}">
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri|url_encode }}&auteur={{ auteur_selectionne }}&periode={{ periode|url_encode }}&categorie={{ categorie_selectionnee|default('') }}&page={{ page - 1 }}">
             ← Précédent
         </a>
     {% endif %}
@@ -338,13 +551,16 @@
     </span>
 
     {% if page < total_pages %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri }}&auteur={{ auteur_selectionne }}&periode={{ periode }}&page={{ page + 1 }}">
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri|url_encode }}&auteur={{ auteur_selectionne }}&periode={{ periode|url_encode }}&categorie={{ categorie_selectionnee|default('') }}&page={{ page + 1 }}">
             Suivant →
         </a>
     {% endif %}
 
 </nav>
 {% endif %}
+
+
+<!-- RECHERCHE AVEC DÉLAI DE DÉCLENCHEMENT -->
 
 <script nonce="{{ csp_nonce }}">
 document.addEventListener('DOMContentLoaded', () => {

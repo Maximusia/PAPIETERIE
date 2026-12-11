@@ -3,11 +3,32 @@
 
 {% block title %}Mes livres{% endblock %}
 
+{% block head %}
+<script nonce="{{ csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.delete-book-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            const titre = form.dataset.title || 'ce livre';
+
+            if (!window.confirm('Voulez-vous vraiment supprimer le livre « ' + titre + ' » ?')) {
+                event.preventDefault();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+
 {% block body %}
+
 <section class="card">
     <h1>Mes livres publiés</h1>
     <p class="muted">Gérez ici les livres dont vous êtes l’auteur.</p>
-    <p><a href="{{ base_url }}livres/nouveau">+ Publier un nouveau livre</a></p>
+    <p>
+        <a href="{{ base_url }}livres/nouveau">
+            + Publier un nouveau livre
+        </a>
+    </p>
 </section>
 
 <section class="card">
@@ -85,6 +106,7 @@
 
                     <p class="muted">
                         Publié le {{ livre.created_at }}
+
                         {% if livre.fichier_livre %}
                             · PDF disponible
                         {% else %}
@@ -92,17 +114,42 @@
                         {% endif %}
                     </p>
 
-                    <p>
+                    <div class="livre-actions">
                         <a href="{{ base_url }}livres/{{ livre.id }}/modifier">
                             Modifier
                         </a>
 
                         {% if livre.fichier_livre %}
-                            · <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">
+                            <span aria-hidden="true">·</span>
+                            <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">
                                 Télécharger
                             </a>
                         {% endif %}
-                    </p>
+
+                        <span aria-hidden="true">·</span>
+
+                        <form
+                            method="post"
+                            action="{{ base_url }}livres/{{ livre.id }}/supprimer"
+                            class="delete-book-form"
+                            data-title="{{ livre.title|e }}"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token }}"
+                            >
+                            <input
+                                type="hidden"
+                                name="confirmation"
+                                value="oui"
+                            >
+
+                            <button type="submit" class="danger-button">
+                                Supprimer
+                            </button>
+                        </form>
+                    </div>
                 </li>
             {% endfor %}
         </ul>
@@ -110,4 +157,5 @@
         <p>Aucun livre ne correspond à votre recherche.</p>
     {% endif %}
 </section>
+
 {% endblock %}
