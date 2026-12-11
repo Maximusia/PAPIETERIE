@@ -498,26 +498,68 @@ public function index(): void
         $this->app->redirect('/livres/' . (int) $id);
     }
 
-    public function mesLivres(): void
-    {
-        $user = $this->exigerAuteur();
-        if ($user === null) {
-            return;
-        }
+    
+public function mesLivres(): void
+{
+    $user = $this->exigerAuteur();
 
-        $livres = $this->db->runQuery(
-            'SELECT id, title, content, fichier_livre, created_at, updated_at
-             FROM livres
-             WHERE id_auteur = ?
-             ORDER BY created_at DESC, id DESC',
-            [(int) $user['id']]
-        )->fetchAll();
-
-        $this->app->render('livres/mes-livres', [
-            'livres' => $livres,
-            'utilisateur' => $user
-        ]);
+    if ($user === null) {
+        return;
     }
+
+    // Critères de recherche et de filtrage
+    $recherche = trim((string) ($_GET['q'] ?? ''));
+    $tri = (string) ($_GET['tri'] ?? 'recent');
+    $pdf = (string) ($_GET['pdf'] ?? '');
+
+    // Tri autorisé
+    $tris = [
+        'recent' => 'created_at DESC',
+        'ancien' => 'created_at ASC',
+        'titre_asc' => 'title COLLATE NOCASE ASC',
+        'titre_desc' => 'title COLLATE NOCASE DESC'
+    ];
+
+    if (!isset($tris[$tri])) {
+        $tri = 'recent';
+    }
+
+    // Conditions SQL
+    $conditions = ['id_auteur = ?'];
+    $params = [(int) $user['id']];
+
+    if ($recherche !== '') {
+        $conditions[] = 'title LIKE ?';
+        $params[] = '%' . $recherche . '%';
+    }
+
+    if ($pdf === 'avec') {
+        $conditions[] = "fichier_livre IS NOT NULL AND fichier_livre != ''";
+    } elseif ($pdf === 'sans') {
+        $conditions[] = "(fichier_livre IS NULL OR fichier_livre = '')";
+    } else {
+        $pdf = '';
+    }
+
+    $where = 'WHERE ' . implode(' AND ', $conditions);
+
+    // Récupération des livres
+    $livres = $this->db->runQuery(
+        'SELECT id, title, content, fichier_livre, created_at, updated_at
+         FROM livres
+         ' . $where . '
+         ORDER BY ' . $tris[$tri] . ', id DESC',
+        $params
+    )->fetchAll();
+
+    $this->app->render('livres/mes-livres', [
+        'livres' => $livres,
+        'utilisateur' => $user,
+        'recherche' => $recherche,
+        'tri' => $tri,
+        'pdf' => $pdf
+    ]);
+}
 
     public function telecharger($id): void
     {
