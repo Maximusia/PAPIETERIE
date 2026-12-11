@@ -153,7 +153,7 @@ class AdminDemandeAuteurController
         ]);
     }
 
-    public function decision($id): void
+    public function decision(int $id): void
     {
         if (!$this->exigerAdministrateur()) {
             return;

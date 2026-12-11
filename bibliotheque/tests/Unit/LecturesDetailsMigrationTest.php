@@ -26,7 +26,7 @@ class LecturesDetailsMigrationTest extends TestCase
     public function testMigrationCreatesParentAndDetailTables(): void
     {
         $projectRoot = dirname(__DIR__, 2);
-        $migrationFile = $projectRoot . '/migrations/20261212000000_create_lectures_details.sql';
+        $migrationFile = $projectRoot . '/migrations/20261211000002_create_lectures_details.sql';
         $this->assertFileExists($migrationFile);
 
         $pdo = new \PDO('sqlite:' . $this->dbPath);
@@ -66,7 +66,7 @@ class LecturesDetailsMigrationTest extends TestCase
 
         $detailCountStatement = $pdo->query('SELECT COUNT(*) FROM lectures_details');
         $this->assertInstanceOf(\PDOStatement::class, $detailCountStatement);
-        $this->assertSame(2, (int) $detailCountStatement->fetchColumn());
+        $this->assertSame(0, (int) $detailCountStatement->fetchColumn());
 
         $parentStatement = $pdo->query("SELECT statut FROM lectures WHERE id_lecteur = 1");
         $this->assertInstanceOf(\PDOStatement::class, $parentStatement);

@@ -1,0 +1,510 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mes commandes - Ma Lecture{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+.commandes-page {
+    max-width: 1150px;
+    margin: 2rem auto;
+    padding: 0 1.2rem;
+}
+.commandes-header {
+    padding: 2rem;
+    margin-bottom: 2rem;
+    color: #fff9f0;
+    background: linear-gradient(120deg, #392820, #604331);
+    border-radius: 18px;
+}
+.commandes-header h1 { margin: 0 0 .5rem; }
+.commandes-grid {
+    display: grid;
+    grid-template-columns: minmax(280px, .8fr) minmax(0, 1.5fr);
+    gap: 1.5rem;
+}
+.commande-card {
+    padding: 1.4rem;
+    background: #fff;
+    border-radius: 15px;
+    box-shadow: var(--shadow);
+}
+.commande-card h2 { margin-top: 0; color: #493326; }
+.commande-form label {
+    display: block;
+    margin: 1rem 0 .4rem;
+    font-weight: 600;
+}
+.commande-form select,
+.commande-form input {
+    width: 100%;
+    padding: .75rem;
+    border: 1px solid #d8c8b8;
+    border-radius: 8px;
+}
+.commande-form button,
+.action-button {
+    padding: .7rem 1rem;
+    border: 0;
+    border-radius: 8px;
+    background: #604331;
+    color: white;
+    cursor: pointer;
+}
+.commande-form button { margin-top: 1rem; width: 100%; }
+.commande-form button:hover,
+.action-button:hover { background: #392820; }
+.commande-item {
+    padding: 1rem 0;
+    border-bottom: 1px solid #eadfd5;
+}
+.commande-item:last-child { border-bottom: 0; }
+.commande-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.statut {
+    display: inline-block;
+    padding: .3rem .65rem;
+    border-radius: 20px;
+    background: #eee5dc;
+    font-size: .85rem;
+}
+.commande-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .8rem;
+}
+.commande-actions button {
+    padding: .5rem .8rem;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.btn-detail { background: #eee5dc; color: #392820; }
+.btn-valider { background: #dcebdc; color: #24552a; }
+.btn-annuler { background: #f6dddd; color: #8b2424; }
+.commande-details {
+    margin-top: .8rem;
+    padding: .8rem;
+    background: #faf6f1;
+    border-radius: 8px;
+}
+.message-vide { color: #76685e; padding: 1rem 0; }
+#message-commandes { margin-bottom: 1rem; }
+@media(max-width: 750px) {
+    .commandes-grid { grid-template-columns: 1fr; }
+}
+
+.commandes-header {
+    position: relative;
+    overflow: hidden;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    color: #FFF9F0;
+    background: linear-gradient(120deg, #392820, #604331);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+}
+
+.commandes-header h1 {
+    color: #FFF9F0;
+    margin: 0 0 .5rem;
+}
+
+.commandes-header p {
+    color: #EDE0D0;
+    margin-bottom: 0;
+}
+.commande-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+}
+
+.commande-card h2 {
+    color: var(--text);
+}
+
+.commande-item {
+    padding: 1.2rem;
+    margin-bottom: .8rem;
+    background: #FBF3E8;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.statut {
+    padding: .35rem .8rem;
+    border-radius: 20px;
+    font-size: .85rem;
+    font-weight: 700;
+    background: var(--sage-light);
+    color: var(--success);
+}
+
+.btn-detail {
+    background: var(--bg-secondary);
+    color: var(--text);
+}
+
+.btn-valider {
+    background: var(--sage);
+    color: white;
+}
+
+.btn-annuler {
+    background: var(--danger);
+    color: white;
+}
+
+.commande-actions button {
+    min-height: 38px;
+    padding: .5rem .9rem;
+    box-shadow: none;
+}
+
+.commande-actions button:hover {
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="commandes-page">
+    <div class="commandes-header">
+        <h1>Gestion des commandes</h1>
+        <p>
+            {% if utilisateur.role == 'administrateur' %}
+                Consultez et gérez les commandes des lecteurs.
+            {% else %}
+                Créez vos commandes et suivez leur évolution.
+            {% endif %}
+        </p>
+    </div>
+
+    <div id="message-commandes" role="status" aria-live="polite"></div>
+
+    <div class="commandes-grid">
+        {% if utilisateur.role == 'lecteur' %}
+        <section class="commande-card">
+            <h2>Nouvelle commande</h2>
+
+            <form id="form-commande" class="commande-form">
+                <label for="livre">Livre</label>
+                <select id="livre" required>
+                    <option value="">Choisir un livre</option>
+                    {% for livre in livres %}
+                        <option value="{{ livre.id }}">
+                            {{ livre.title }} — {{ livre.prix }} Ar
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <label for="quantite">Quantité</label>
+                <input id="quantite" type="number" min="1" max="99" value="1" required>
+
+                <button type="submit">Ajouter à la commande</button>
+            </form>
+
+            <div id="panier" class="commande-details">
+                <strong>Panier temporaire</strong>
+                <p class="message-vide">Aucun livre ajouté.</p>
+            </div>
+
+            <button id="creer-commande" class="action-button" type="button" disabled>
+                Créer la commande
+            </button>
+        </section>
+        {% endif %}
+
+        <section class="commande-card">
+            <h2>
+                {% if utilisateur.role == 'administrateur' %}
+                    Toutes les commandes
+                {% else %}
+                    Mes commandes
+                {% endif %}
+            </h2>
+            <div id="liste-commandes">
+                Chargement des commandes...
+            </div>
+        </section>
+    </div>
+</div>
+
+<script nonce="{{ csp_nonce }}">
+(function () {
+    const role = {{ utilisateur.role|json_encode|raw }};
+    const csrfToken = {{ csrf_token|json_encode|raw }};
+    const api = '{{ base_url }}api/commandes';
+    const liste = document.getElementById('liste-commandes');
+    const message = document.getElementById('message-commandes');
+    const panierElement = document.getElementById('panier');
+    const form = document.getElementById('form-commande');
+    const creerButton = document.getElementById('creer-commande');
+
+    let panier = [];
+
+    function afficherMessage(texte, erreur = false) {
+        message.textContent = texte;
+        message.style.color = erreur ? '#a52a2a' : '#286438';
+    }
+
+    async function requete(url, options = {}) {
+        const reponse = await fetch(url, {
+            credentials: 'same-origin',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': csrfToken,
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await reponse.json();
+
+        if (!reponse.ok) {
+            throw new Error(data.message || 'Une erreur est survenue.');
+        }
+
+        return data;
+    }
+
+    function afficherPanier() {
+        if (!panier.length) {
+            panierElement.innerHTML = '<strong>Panier temporaire</strong><p class="message-vide">Aucun livre ajouté.</p>';
+            creerButton.disabled = true;
+            return;
+        }
+
+        panierElement.innerHTML = '<strong>Panier temporaire</strong>';
+
+        panier.forEach((ligne, index) => {
+            const div = document.createElement('div');
+            div.className = 'commande-item';
+
+            const texte = document.createElement('span');
+            texte.textContent = ligne.nom + ' × ' + ligne.quantite;
+
+            const bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = 'btn-annuler';
+            bouton.textContent = 'Retirer';
+            bouton.addEventListener('click', () => {
+                panier.splice(index, 1);
+                afficherPanier();
+            });
+
+            div.append(texte, bouton);
+            panierElement.appendChild(div);
+        });
+
+        creerButton.disabled = false;
+    }
+
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            const select = document.getElementById('livre');
+            const id = Number(select.value);
+            const quantite = Number(document.getElementById('quantite').value);
+            const option = select.options[select.selectedIndex];
+
+            if (!id || !Number.isInteger(quantite) || quantite < 1 || quantite > 99) {
+                afficherMessage('Sélectionnez un livre et une quantité valide.', true);
+                return;
+            }
+
+            const existante = panier.find(ligne => ligne.id_livre === id);
+
+            if (existante) {
+                existante.quantite += quantite;
+            } else {
+                panier.push({
+                    id_livre: id,
+                    quantite: quantite,
+                    nom: option.textContent.trim()
+                });
+            }
+
+            afficherPanier();
+            select.value = '';
+            document.getElementById('quantite').value = '1';
+        });
+
+        creerButton.addEventListener('click', async function () {
+            try {
+                const lignes = panier.map(ligne => ({
+                    id_livre: ligne.id_livre,
+                    quantite: ligne.quantite
+                }));
+
+                await requete(api, {
+                    method: 'POST',
+                    body: JSON.stringify({ lignes })
+                });
+
+                panier = [];
+                afficherPanier();
+                afficherMessage('Commande créée avec succès.');
+                chargerCommandes();
+            } catch (erreur) {
+                afficherMessage(erreur.message, true);
+            }
+        });
+    }
+
+    async function afficherDetails(id, conteneur) {
+        try {
+            const commande = await requete(api + '/' + id);
+            const details = document.createElement('div');
+            details.className = 'commande-details';
+
+            commande.lignes.forEach(ligne => {
+                const p = document.createElement('p');
+                p.textContent = ligne.livre_titre
+                    + ' — ' + ligne.quantite
+                    + ' × ' + ligne.unit_price + ' Ar';
+                details.appendChild(p);
+            });
+
+            const total = document.createElement('strong');
+            total.textContent = 'Total : ' + commande.total + ' Ar';
+            details.appendChild(total);
+
+            conteneur.appendChild(details);
+        } catch (erreur) {
+            afficherMessage(erreur.message, true);
+        }
+    }
+
+    async function actionCommande(id, action, statut = null) {
+        try {
+            if (action === 'valider' &&
+                !confirm('Voulez-vous valider cette commande ?')) return;
+
+            if (action === 'annuler' &&
+                !confirm('Voulez-vous annuler cette commande ?')) return;
+
+            if (action === 'valider') {
+                await requete(api + '/' + id + '/statut', {
+                    method: 'PUT',
+                    body: JSON.stringify({ statut: 'validated' })
+                });
+            } else if (action === 'livrer') {
+                await requete(api + '/' + id + '/statut', {
+                    method: 'PUT',
+                    body: JSON.stringify({ statut: 'delivered' })
+                });
+            } else if (action === 'annuler') {
+                await requete(api + '/' + id + '/annuler', {
+                    method: 'POST',
+                    body: JSON.stringify({})
+                });
+            }
+
+            afficherMessage('Commande mise à jour.');
+            chargerCommandes();
+        } catch (erreur) {
+            afficherMessage(erreur.message, true);
+        }
+    }
+
+    async function chargerCommandes() {
+        try {
+            const commandes = await requete(api);
+            liste.innerHTML = '';
+
+            if (!commandes.length) {
+                liste.innerHTML = '<p class="message-vide">Aucune commande pour le moment.</p>';
+                return;
+            }
+
+            commandes.forEach(commande => {
+                const article = document.createElement('article');
+                article.className = 'commande-item';
+
+                const entete = document.createElement('div');
+                entete.className = 'commande-top';
+
+                const titre = document.createElement('strong');
+                titre.textContent = 'Commande #' + commande.id;
+
+                const statut = document.createElement('span');
+                statut.className = 'statut';
+                statut.textContent = commande.statut;
+
+                entete.append(titre, statut);
+                article.appendChild(entete);
+
+                if (role === 'administrateur') {
+                    const client = document.createElement('p');
+                    client.textContent = (commande.client_nom || 'Client')
+                        + ' — ' + (commande.client_email || '');
+                    article.appendChild(client);
+                }
+
+                const date = document.createElement('p');
+                date.textContent = 'Date : ' + commande.created_at;
+                article.appendChild(date);
+
+                const total = document.createElement('p');
+                total.textContent = 'Total : ' + commande.total + ' Ar';
+                article.appendChild(total);
+
+                const actions = document.createElement('div');
+                actions.className = 'commande-actions';
+
+                const detail = document.createElement('button');
+                detail.className = 'btn-detail';
+                detail.textContent = 'Détails';
+                detail.addEventListener('click', () => afficherDetails(commande.id, article));
+                actions.appendChild(detail);
+
+                if (role === 'lecteur' && commande.statut === 'draft') {
+                    const valider = document.createElement('button');
+                    valider.className = 'btn-valider';
+                    valider.textContent = 'Valider';
+                    valider.addEventListener('click', () => actionCommande(commande.id, 'valider'));
+                    actions.appendChild(valider);
+                }
+
+                if (role === 'administrateur' && commande.statut === 'validated') {
+                    const livrer = document.createElement('button');
+                    livrer.className = 'btn-valider';
+                    livrer.textContent = 'Marquer livrée';
+                    livrer.addEventListener('click', () => actionCommande(commande.id, 'livrer'));
+                    actions.appendChild(livrer);
+                }
+
+                const annulationPossible = role === 'lecteur'
+                    ? commande.statut === 'draft'
+                    : ['draft', 'validated'].includes(commande.statut);
+
+                if (annulationPossible) {
+                    const annuler = document.createElement('button');
+                    annuler.className = 'btn-annuler';
+                    annuler.textContent = 'Annuler';
+                    annuler.addEventListener('click', () => actionCommande(commande.id, 'annuler'));
+                    actions.appendChild(annuler);
+                }
+
+                article.appendChild(actions);
+                liste.appendChild(article);
+            });
+        } catch (erreur) {
+            afficherMessage(erreur.message, true);
+            liste.textContent = 'Impossible de charger les commandes.';
+        }
+    }
+
+    chargerCommandes();
+})();
+</script>
+{% endblock %}

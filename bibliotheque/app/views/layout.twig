@@ -247,6 +247,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
       {% endif %}
 
       <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
+      {% if utilisateur_connecte and utilisateur_connecte.role in ['lecteur', 'administrateur'] %}
+        <a href="{{ base_url }}commandes">Commandes</a>
+      {% endif %}
 
       {% if utilisateur_connecte and utilisateur_connecte.role == 'administrateur' %}
         <a href="{{ base_url }}admin/demandes-auteur">Demandes auteur</a>

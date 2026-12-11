@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 /**
  * Application routes.
@@ -16,6 +16,7 @@ use App\Controller\LivrePageController;
 use App\Controller\DashboardController;
 use App\Controller\ProfilController;
 use App\Controller\AdminDemandeAuteurController;
+use App\Controller\CommandeController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -37,23 +38,24 @@ $router->group('', function (Router $router) use ($config) {
     $router->post('/livres/@id:[0-9]+/supprimer', [LivrePageController::class, 'delete']);
     $router->get('/tableau-de-bord', [DashboardController::class, 'index']);
     $router->post(
-    '/livres/@id:[0-9]+/commencer',
-    [LivrePageController::class, 'commencer']
-);
-$router->get('/profil', [ProfilController::class, 'index']);
+        '/livres/@id:[0-9]+/commencer',
+        [LivrePageController::class, 'commencer']
+    );
+    $router->get('/profil', [ProfilController::class, 'index']);
 
-$router->post('/profil/modifier', [ProfilController::class, 'modifier']);
-$router->post('/profil/mot-de-passe', [ProfilController::class, 'modifierMotDePasse']);
+    $router->post('/profil/modifier', [ProfilController::class, 'modifier']);
+    $router->post('/profil/mot-de-passe', [ProfilController::class, 'modifierMotDePasse']);
 
-$router->post( '/livres/@id:[0-9]+/terminer', [LivrePageController::class, 'terminer']);
+    $router->post('/livres/@id:[0-9]+/terminer', [LivrePageController::class, 'terminer']);
 
-$router->get('/admin/demandes-auteur', [AdminDemandeAuteurController::class, 'index']);
-$router->post('/admin/demandes-auteur/@id:[0-9]+', [AdminDemandeAuteurController::class, 'decision']);
+    $router->get('/admin/demandes-auteur', [AdminDemandeAuteurController::class, 'index']);
+    $router->post('/admin/demandes-auteur/@id:[0-9]+', [AdminDemandeAuteurController::class, 'decision']);
 
 
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+        $router->get('/commandes', [CommandeController::class, 'page']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
@@ -63,11 +65,18 @@ $router->post('/admin/demandes-auteur/@id:[0-9]+', [AdminDemandeAuteurController
             $router->post('/login', [UtilisateurController::class, 'login']);
             $router->get('/me', [UtilisateurController::class, 'me']);
             $router->post('/logout', [UtilisateurController::class, 'logout']);
-            $router->get('/livres',[LivreController::class, 'apiIndex']);
-            $router->post('/livres',[LivreController::class, 'store']);
-            $router->put('/livres/@id:[0-9]+',[LivreController::class, 'update']);
-            $router->delete('/livres/@id:[0-9]+',[LivreController::class, 'delete']);
+            $router->get('/livres', [LivreController::class, 'apiIndex']);
+            $router->post('/livres', [LivreController::class, 'store']);
+            $router->put('/livres/@id:[0-9]+', [LivreController::class, 'update']);
+            $router->delete('/livres/@id:[0-9]+', [LivreController::class, 'delete']);
             $router->get('/livres/@id:[0-9]+', [LivreController::class, 'apiShow']);
+            $router->get('/commandes', [CommandeController::class, 'apiIndex']);
+            $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'apiShow']);
+            $router->put('/commandes/@id:[0-9]+/statut', [CommandeController::class, 'updateStatus']);
+            $router->post('/commandes/@id:[0-9]+/annuler', [CommandeController::class, 'cancel']);
+            $router->post('/commandes', [CommandeController::class, 'store']);
+            $router->put('/commandes/@id:[0-9]+/lignes', [CommandeController::class, 'updateLine']);
+            $router->delete('/commandes/@id:[0-9]+/lignes/@idLivre:[0-9]+', [CommandeController::class, 'deleteLine']);
         });
     }
 }, [SecurityHeadersMiddleware::class]);

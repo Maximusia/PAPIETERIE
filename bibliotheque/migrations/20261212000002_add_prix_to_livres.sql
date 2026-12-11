@@ -1,0 +1,3 @@
+﻿ALTER TABLE livres
+ADD COLUMN prix DECIMAL(10, 2) NOT NULL DEFAULT 0
+CHECK (prix >= 0);

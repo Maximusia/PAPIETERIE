@@ -196,6 +196,36 @@ class DashboardController
         )->fetchAll();
 
         $livrePlusLu = $statistiquesLivres[0] ?? null;
+        $statistiquesVentes = $this->db->runQuery(
+            "SELECT
+        livres.id,
+        livres.title,
+        COALESCE(
+            SUM(
+                CASE
+                    WHEN commandes.statut = 'delivered'
+                    THEN commande_lignes.quantite
+                    ELSE 0
+                END
+            ), 0
+        ) AS nombre_vendus
+     FROM livres
+     LEFT JOIN commande_lignes
+        ON commande_lignes.id_livre = livres.id
+     LEFT JOIN commandes
+        ON commandes.id = commande_lignes.id_commande
+        AND commandes.statut = 'delivered'
+     WHERE livres.id_auteur = ?
+     GROUP BY livres.id, livres.title
+     ORDER BY nombre_vendus DESC, livres.id DESC",
+            [$idAuteur]
+        )->fetchAll();
+
+        $livrePlusVendu = null;
+
+        if (!empty($statistiquesVentes) && (int) $statistiquesVentes[0]['nombre_vendus'] > 0) {
+            $livrePlusVendu = $statistiquesVentes[0];
+        }
 
         $this->app->render('dashboard/index', [
             'utilisateur' => $user,
@@ -205,7 +235,9 @@ class DashboardController
             'nombre_en_cours' => $nombreEnCours,
             'nombre_terminees' => $nombreTerminees,
             'statistiques_livres' => $statistiquesLivres,
-            'livre_plus_lu' => $livrePlusLu
+            'statistiques_ventes' => $statistiquesVentes,
+            'livre_plus_lu' => $livrePlusLu,
+            'livre_plus_vendu' => $livrePlusVendu
         ]);
     }
 

@@ -26,13 +26,21 @@ class CategoriesMigrationTest extends TestCase
     public function testCategoryMigrationIsDiscoveredAndCreatesSchema(): void
     {
         $projectRoot = dirname(__DIR__, 2);
-        $migrationFile = $projectRoot . '/migrations/20261211000000_create_categories.sql';
+        $migrationFile = $projectRoot . '/migrations/20261211000003_create_categories.sql';
 
         $this->assertFileExists($migrationFile);
-        $this->assertContains(
-            $migrationFile,
-            MigrateCommand::listMigrationFiles($projectRoot . '/migrations', 'sqlite')
+        $migrationFiles = MigrateCommand::listMigrationFiles(
+            $projectRoot . '/migrations',
+            'sqlite'
         );
+
+        $normalizedMigrationFile = str_replace('\\', '/', $migrationFile);
+        $normalizedMigrationFiles = array_map(
+            static fn (string $file): string => str_replace('\\', '/', $file),
+            $migrationFiles
+        );
+
+        $this->assertContains($normalizedMigrationFile, $normalizedMigrationFiles);
 
         $pdo = new \PDO('sqlite:' . $this->dbPath);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
@@ -44,6 +52,7 @@ class CategoriesMigrationTest extends TestCase
         $command = new MigrateCommand([]);
         $method = new \ReflectionMethod(MigrateCommand::class, 'splitSql');
         $method->setAccessible(true);
+
         /** @var array<int, string> $statements */
         $statements = $method->invoke($command, $sql);
 
@@ -51,20 +60,23 @@ class CategoriesMigrationTest extends TestCase
             $pdo->exec($statement);
         }
 
-        $tablesStatement = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'categories'");
+        $tablesStatement = $pdo->query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'categories'"
+        );
         $this->assertInstanceOf(\PDOStatement::class, $tablesStatement);
-        $tables = $tablesStatement->fetchAll();
-        $this->assertCount(1, $tables);
+        $this->assertCount(1, $tablesStatement->fetchAll());
 
         $columnsStatement = $pdo->query('PRAGMA table_info(livres)');
         $this->assertInstanceOf(\PDOStatement::class, $columnsStatement);
+
         $columns = $columnsStatement->fetchAll(\PDO::FETCH_ASSOC);
         $columnNames = array_column($columns, 'name');
+
         $this->assertContains('id_categorie', $columnNames);
 
         $countStatement = $pdo->query('SELECT COUNT(*) FROM categories');
         $this->assertInstanceOf(\PDOStatement::class, $countStatement);
-        $count = (int) $countStatement->fetchColumn();
-        $this->assertSame(4, $count);
+
+        $this->assertSame(4, (int) $countStatement->fetchColumn());
     }
 }

@@ -49,6 +49,19 @@ class LivrePageController
         }
     }
 
+    private function normaliserPrix(mixed $value): ?string
+    {
+        $prix = trim((string) ($value ?? ''));
+
+        if (!preg_match('/^\d+(?:[.,]\d{1,2})?$/', $prix)) {
+            return null;
+        }
+
+        $prix = str_replace(',', '.', $prix);
+
+        return number_format((float) $prix, 2, '.', '');
+    }
+
     private function exigerAuteur(): ?array
     {
         $user = $this->utilisateur();
@@ -237,22 +250,23 @@ class LivrePageController
         // Liste des livres
         $livres = $this->db->runQuery(
             'SELECT livres.id,
-                    livres.title,
-                    livres.content,
-                    livres.id_auteur,
-                    livres.id_categorie,
-                    livres.created_at,
-                    utilisateurs.nom AS nom_auteur,
-                    categories.nom AS nom_categorie,
-                    ' . $selectStatutLecture . '
-             FROM livres
-             INNER JOIN utilisateurs
-                ON utilisateurs.id = livres.id_auteur
-             LEFT JOIN categories
-                ON categories.id = livres.id_categorie
-             ' . $where . '
-             ORDER BY ' . $tris[$tri] . ', livres.id DESC
-             LIMIT ? OFFSET ?',
+            livres.title,
+            livres.content,
+            livres.id_auteur,
+            livres.id_categorie,
+            livres.prix,
+            livres.created_at,
+            utilisateurs.nom AS nom_auteur,
+            categories.nom AS nom_categorie,
+            ' . $selectStatutLecture . '
+     FROM livres
+     INNER JOIN utilisateurs
+        ON utilisateurs.id = livres.id_auteur
+     LEFT JOIN categories
+        ON categories.id = livres.id_categorie
+     ' . $where . '
+     ORDER BY ' . $tris[$tri] . ', livres.id DESC
+     LIMIT ? OFFSET ?',
             array_merge(
                 $selectParams,
                 $params,
@@ -378,6 +392,9 @@ class LivrePageController
     /**
      * Enregistrer un nouveau livre.
      */
+    /**
+     * Enregistrer un nouveau livre.
+     */
     public function store(): void
     {
         $user = $this->exigerAuteur();
@@ -389,14 +406,17 @@ class LivrePageController
         $this->verifierCsrf();
 
         $data = $this->app->request()->data;
+
         $title = trim((string) ($data->title ?? ''));
         $content = trim((string) ($data->content ?? ''));
+        $prixSaisi = trim((string) ($data->prix ?? ''));
+        $prix = $this->normaliserPrix($prixSaisi);
 
         $idCategorie = !empty($data->id_categorie)
             ? (int) $data->id_categorie
             : null;
 
-        if ($title === '') {
+        if ($title === '' || $prix === null) {
             $categories = $this->db->runQuery(
                 'SELECT id, nom FROM categories ORDER BY nom ASC'
             )->fetchAll();
@@ -405,11 +425,14 @@ class LivrePageController
                 'livre' => [
                     'title' => $title,
                     'content' => $content,
+                    'prix' => $prixSaisi,
                     'id_categorie' => $idCategorie
                 ],
                 'action' => '/livres',
                 'categories' => $categories,
-                'erreur' => 'Le titre est obligatoire.'
+                'erreur' => $title === ''
+                    ? 'Le titre est obligatoire.'
+                    : 'Veuillez saisir un prix valide.'
             ]);
 
             return;
@@ -426,6 +449,7 @@ class LivrePageController
                 'livre' => [
                     'title' => $title,
                     'content' => $content,
+                    'prix' => $prixSaisi,
                     'id_categorie' => $idCategorie
                 ],
                 'action' => '/livres',
@@ -438,15 +462,24 @@ class LivrePageController
 
         $this->db->runQuery(
             'INSERT INTO livres
-                (title, id_auteur, role_auteur, content, fichier_livre, id_categorie)
-             VALUES (?, ?, ?, ?, ?, ?)',
+            (
+                title,
+                id_auteur,
+                role_auteur,
+                content,
+                fichier_livre,
+                id_categorie,
+                prix
+            )
+         VALUES (?, ?, ?, ?, ?, ?, ?)',
             [
                 $title,
                 (int) $user['id'],
                 'auteur',
                 $content,
                 $fichierLivre,
-                $idCategorie
+                $idCategorie,
+                $prix
             ]
         );
 
@@ -509,14 +542,29 @@ class LivrePageController
         $this->verifierCsrf();
 
         $data = $this->app->request()->data;
+
         $title = trim((string) ($data->title ?? ''));
         $content = trim((string) ($data->content ?? ''));
+        $prixSaisi = trim((string) ($data->prix ?? ''));
+        $prix = $this->normaliserPrix($prixSaisi);
 
         $idCategorie = !empty($data->id_categorie)
             ? (int) $data->id_categorie
             : null;
 
-        if ($title === '') {
+        $livreActuel = $this->db->runQuery(
+            'SELECT fichier_livre, prix
+         FROM livres
+         WHERE id = ? AND id_auteur = ?',
+            [(int) $id, (int) $user['id']]
+        )->fetch();
+
+        if (!$livreActuel) {
+            $this->app->halt(404, 'Livre introuvable.');
+            return;
+        }
+
+        if ($title === '' || $prix === null) {
             $categories = $this->db->runQuery(
                 'SELECT id, nom FROM categories ORDER BY nom ASC'
             )->fetchAll();
@@ -526,25 +574,17 @@ class LivrePageController
                     'id' => (int) $id,
                     'title' => $title,
                     'content' => $content,
-                    'id_categorie' => $idCategorie
+                    'prix' => $prixSaisi,
+                    'id_categorie' => $idCategorie,
+                    'fichier_livre' => $livreActuel['fichier_livre']
                 ],
                 'action' => '/livres/' . (int) $id . '/modifier',
                 'categories' => $categories,
-                'erreur' => 'Le titre est obligatoire.'
+                'erreur' => $title === ''
+                    ? 'Le titre est obligatoire.'
+                    : 'Veuillez saisir un prix valide.'
             ]);
 
-            return;
-        }
-
-        $livreActuel = $this->db->runQuery(
-            'SELECT fichier_livre
-             FROM livres
-             WHERE id = ? AND id_auteur = ?',
-            [(int) $id, (int) $user['id']]
-        )->fetch();
-
-        if (!$livreActuel) {
-            $this->app->halt(404, 'Livre introuvable.');
             return;
         }
 
@@ -555,13 +595,15 @@ class LivrePageController
                 'SELECT id, nom FROM categories ORDER BY nom ASC'
             )->fetchAll();
 
-            $livreActuel['title'] = $title;
-            $livreActuel['content'] = $content;
-            $livreActuel['id_categorie'] = $idCategorie;
-            $livreActuel['id'] = (int) $id;
-
             $this->app->render('livres/form', [
-                'livre' => $livreActuel,
+                'livre' => [
+                    'id' => (int) $id,
+                    'title' => $title,
+                    'content' => $content,
+                    'prix' => $prixSaisi,
+                    'id_categorie' => $idCategorie,
+                    'fichier_livre' => $livreActuel['fichier_livre']
+                ],
                 'action' => '/livres/' . (int) $id . '/modifier',
                 'categories' => $categories,
                 'erreur' => $e->getMessage()
@@ -578,15 +620,17 @@ class LivrePageController
 
         $this->db->runQuery(
             'UPDATE livres
-             SET title = ?,
-                 content = ?,
-                 updated_at = CURRENT_TIMESTAMP,
-                 fichier_livre = ?,
-                 id_categorie = ?
-             WHERE id = ? AND id_auteur = ?',
+         SET title = ?,
+             content = ?,
+             prix = ?,
+             updated_at = CURRENT_TIMESTAMP,
+             fichier_livre = ?,
+             id_categorie = ?
+         WHERE id = ? AND id_auteur = ?',
             [
                 $title,
                 $content,
+                $prix,
                 $fichierLivre,
                 $idCategorie,
                 (int) $id,
@@ -865,28 +909,21 @@ class LivrePageController
         // Récupération des livres avec leur catégorie
         $livres = $this->db->runQuery(
             'SELECT livres.id,
-                    livres.title,
-                    livres.content,
-                    livres.fichier_livre,
-                    livres.id_categorie,
-                    livres.created_at,
-                    livres.updated_at,
-                    categories.nom AS nom_categorie
-             FROM livres
-             LEFT JOIN categories
-                ON categories.id = livres.id_categorie
-             ' . $where . '
-             ORDER BY ' . $tris[$tri] . ', livres.id DESC',
+            livres.title,
+            livres.content,
+            livres.fichier_livre,
+            livres.id_categorie,
+            livres.prix,
+            livres.created_at,
+            livres.updated_at,
+            categories.nom AS nom_categorie
+     FROM livres
+     LEFT JOIN categories
+        ON categories.id = livres.id_categorie
+     ' . $where . '
+     ORDER BY ' . $tris[$tri] . ', livres.id DESC',
             $params
         )->fetchAll();
-
-        $this->app->render('livres/mes-livres', [
-            'livres' => $livres,
-            'utilisateur' => $user,
-            'recherche' => $recherche,
-            'tri' => $tri,
-            'pdf' => $pdf
-        ]);
     }
 
     /**

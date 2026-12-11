@@ -669,6 +669,55 @@
             <div class="featured-decoration">❧</div>
         </div>
     </section>
+    
+    <!-- STATISTIQUES DES VENTES -->
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Mes ventes</h2>
+            <p>Nombre d'exemplaires vendus pour chacune de vos publications.</p>
+        </div>
+
+        <div class="featured-book">
+            <div class="featured-content">
+                <span class="featured-label">★ Mon livre le plus vendu</span>
+                {% if livre_plus_vendu %}
+                    <h3>
+                        <a href="{{ base_url }}livres/{{ livre_plus_vendu.id }}">
+                            {{ livre_plus_vendu.title }}
+                        </a>
+                    </h3>
+                    <div class="featured-readers">
+                        {{ livre_plus_vendu.nombre_vendus }} exemplaire(s) vendu(s)
+                    </div>
+                {% else %}
+                    <p class="muted">Aucune vente enregistrée pour le moment.</p>
+                {% endif %}
+            </div>
+            <div class="featured-decoration">❧</div>
+        </div>
+
+        {% if statistiques_ventes %}
+            <div class="books-grid">
+                {% for livre in statistiques_ventes %}
+                    <article class="dashboard-book">
+                        <h3>
+                            <a href="{{ base_url }}livres/{{ livre.id }}">
+                                {{ livre.title }}
+                            </a>
+                        </h3>
+                        <div class="book-stat-list">
+                            <div class="book-stat-item">
+                                <strong>{{ livre.nombre_vendus }}</strong>
+                                <span>Exemplaires vendus</span>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">Aucun livre publié.</div>
+        {% endif %}
+    </section>
 
     <!-- STATISTIQUES PAR LIVRE -->
     <section class="dashboard-section">
