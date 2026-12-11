@@ -478,7 +478,130 @@
 
 </section>
 
-{% if type_dashboard == 'auteur' %}
+
+{% if type_dashboard == 'administrateur' %}
+
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Vue générale de la bibliothèque</h2>
+            <p>Suivez l'activité et les statistiques de la plateforme.</p>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon terracotta">♙</div>
+                </div>
+                <p class="stat-number">{{ nombre_utilisateurs }}</p>
+                <p class="stat-title">Utilisateurs</p>
+            </article>
+
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon sage">♧</div>
+                </div>
+                <p class="stat-number">{{ nombre_auteurs }}</p>
+                <p class="stat-title">Auteurs</p>
+            </article>
+
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon gold">♙</div>
+                </div>
+                <p class="stat-number">{{ nombre_lecteurs }}</p>
+                <p class="stat-title">Lecteurs</p>
+            </article>
+
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon brown">▤</div>
+                </div>
+                <p class="stat-number">{{ nombre_livres }}</p>
+                <p class="stat-title">Livres publiés</p>
+            </article>
+
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon terracotta">◷</div>
+                </div>
+                <p class="stat-number">{{ nombre_demandes }}</p>
+                <p class="stat-title">Demandes en attente</p>
+            </article>
+
+            <article class="dashboard-stat">
+                <div class="stat-top">
+                    <div class="stat-icon gold">✓</div>
+                </div>
+                <p class="stat-number">{{ nombre_lectures }}</p>
+                <p class="stat-title">Lectures enregistrées</p>
+            </article>
+
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Derniers utilisateurs inscrits</h2>
+            <p>Les cinq derniers comptes enregistrés.</p>
+        </div>
+
+        <div class="books-grid">
+            {% for membre in derniers_utilisateurs %}
+                <article class="dashboard-book">
+                    <h3>{{ membre.nom }}</h3>
+                    <p>{{ membre.email }}</p>
+                    <p class="muted">Rôle : {{ membre.role }}</p>
+                </article>
+            {% else %}
+                <div class="empty-state">
+                    Aucun utilisateur enregistré.
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="section-heading">
+            <h2>Dernières demandes d'auteur</h2>
+            <p>Suivez les demandes de changement de rôle.</p>
+        </div>
+
+        {% if dernieres_demandes %}
+            <div class="books-grid">
+                {% for demande in dernieres_demandes %}
+                    <article class="dashboard-book">
+                        <h3>{{ demande.nom }}</h3>
+                        <p>{{ demande.email }}</p>
+                        <p>Date : {{ demande.date_demande }}</p>
+                        <p>
+                            Statut :
+                            {% if demande.statut == 'en_attente' %}
+                                En attente
+                            {% elseif demande.statut == 'acceptee' %}
+                                Acceptée
+                            {% else %}
+                                Refusée
+                            {% endif %}
+                        </p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                Aucune demande d'auteur enregistrée.
+            </div>
+        {% endif %}
+
+        <div class="dashboard-actions">
+            <a href="{{ base_url }}admin/demandes-auteur"
+               class="add-book-button">
+                Gérer les demandes d'auteur →
+            </a>
+        </div>
+    </section>
+
+{% elseif type_dashboard == 'auteur' %}
     <!-- STATISTIQUES AUTEUR -->
     <section class="dashboard-section">
         <div class="section-heading">

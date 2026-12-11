@@ -60,8 +60,74 @@ class DashboardController
             $this->dashboardLecteur($user);
             return;
         }
+        if ($user['role'] === 'administrateur') {
+            $this->dashboardAdministrateur($user);
+            return;
+        }
 
         $this->app->halt(403, 'Accès interdit.');
+    }
+
+
+    private function dashboardAdministrateur(array $user): void
+    {
+        $nombreUtilisateurs = (int) $this->db->runQuery(
+            'SELECT COUNT(*) FROM utilisateurs'
+        )->fetchColumn();
+
+        $nombreLecteurs = (int) $this->db->runQuery(
+            "SELECT COUNT(*) FROM utilisateurs WHERE role = 'lecteur'"
+        )->fetchColumn();
+
+        $nombreAuteurs = (int) $this->db->runQuery(
+            "SELECT COUNT(*) FROM utilisateurs WHERE role = 'auteur'"
+        )->fetchColumn();
+
+        $nombreLivres = (int) $this->db->runQuery(
+            'SELECT COUNT(*) FROM livres'
+        )->fetchColumn();
+
+        $nombreDemandes = (int) $this->db->runQuery(
+            "SELECT COUNT(*) FROM demandes_auteur
+         WHERE statut = 'en_attente'"
+        )->fetchColumn();
+
+        $nombreLectures = (int) $this->db->runQuery(
+            'SELECT COUNT(*) FROM lectures'
+        )->fetchColumn();
+
+        $derniersUtilisateurs = $this->db->runQuery(
+            'SELECT id, nom, email, role
+         FROM utilisateurs
+         ORDER BY id DESC
+         LIMIT 5'
+        )->fetchAll();
+
+        $dernieresDemandes = $this->db->runQuery(
+            "SELECT demandes_auteur.id,
+                demandes_auteur.statut,
+                demandes_auteur.date_demande,
+                utilisateurs.nom,
+                utilisateurs.email
+         FROM demandes_auteur
+         INNER JOIN utilisateurs
+            ON utilisateurs.id = demandes_auteur.id_utilisateur
+         ORDER BY demandes_auteur.date_demande DESC
+         LIMIT 5"
+        )->fetchAll();
+
+        $this->app->render('dashboard/index', [
+            'utilisateur' => $user,
+            'type_dashboard' => 'administrateur',
+            'nombre_utilisateurs' => $nombreUtilisateurs,
+            'nombre_lecteurs' => $nombreLecteurs,
+            'nombre_auteurs' => $nombreAuteurs,
+            'nombre_livres' => $nombreLivres,
+            'nombre_demandes' => $nombreDemandes,
+            'nombre_lectures' => $nombreLectures,
+            'derniers_utilisateurs' => $derniersUtilisateurs,
+            'dernieres_demandes' => $dernieresDemandes
+        ]);
     }
 
     private function dashboardAuteur(array $user): void
