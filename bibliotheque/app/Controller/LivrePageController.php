@@ -342,7 +342,7 @@ class LivrePageController
         );
 
         $this->definirMessage('success', 'Le livre a été supprimé avec succès.');
-        $this->app->redirect('/livres');
+        $this->app->redirect('/mes-livres');
     }
 
 

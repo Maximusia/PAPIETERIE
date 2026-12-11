@@ -2,6 +2,18 @@
 
 {% block title %}Mes livres{% endblock %}
 
+{% block head %}
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll('.delete-book-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+        if (!window.confirm('Voulez-vous vraiment supprimer le livre « ' + form.dataset.title + ' » ?')) {
+            event.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}
+
 {% block body %}
 <section class="card">
     <h1>Mes livres publiés</h1>
@@ -26,12 +38,24 @@
                         Publié le {{ livre.created_at }}
                         {% if livre.fichier_livre %} · PDF disponible{% else %} · Aucun PDF{% endif %}
                     </p>
-                    <p>
+                    <div class="livre-actions">
                         <a href="{{ base_url }}livres/{{ livre.id }}/modifier">Modifier</a>
                         {% if livre.fichier_livre %}
-                            · <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">Télécharger</a>
+                            <span aria-hidden="true">·</span>
+                            <a href="{{ base_url }}livres/{{ livre.id }}/telecharger">Télécharger</a>
                         {% endif %}
-                    </p>
+                        <span aria-hidden="true">·</span>
+                        <form
+                            method="post"
+                            action="{{ base_url }}livres/{{ livre.id }}/supprimer"
+                            class="delete-book-form"
+                            data-title="{{ livre.title|e }}"
+                        >
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="confirmation" value="oui">
+                            <button type="submit" class="danger-button">Supprimer</button>
+                        </form>
+                    </div>
                 </li>
             {% endfor %}
         </ul>
