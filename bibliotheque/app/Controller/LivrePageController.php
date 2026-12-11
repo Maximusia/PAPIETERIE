@@ -68,30 +68,70 @@ class LivrePageController
     }
 
     /**
-     * Liste des livres avec recherche, filtre par catégorie et pagination.
+     * Liste des livres avec recherche, filtres (catégorie, date, statut) et pagination.
      */
     public function index(): void
     {
-        $query = trim((string) ($_GET['q'] ?? ''));
-        $categorieId = !empty($_GET['categorie']) ? (int) $_GET['categorie'] : null;
-        $page = max(1, (int) ($_GET['page'] ?? 1));
-        $perPage = 5;
+        $requestQuery = $this->app->request()->query;
+        $query = trim((string) ($requestQuery->q ?? ''));
+        $categorieId = !empty($requestQuery->categorie)
+            ? (int) $requestQuery->categorie
+            : null;
+        $dateFiltre = trim((string) ($requestQuery->date ?? ''));
+        $statutFiltre = trim((string) ($requestQuery->statut ?? ''));
+
+        $page = max(1, (int) ($requestQuery->page ?? 1));
+        $perPage = 6;
         $offset = ($page - 1) * $perPage;
+
+        $user = $this->utilisateur();
 
         $whereConditions = [];
         $params = [];
 
-        // Recherche par titre ou auteur
+        // 1. Recherche par titre ou auteur
         if ($query !== '') {
             $whereConditions[] = '(livres.title LIKE ? OR utilisateurs.nom LIKE ?)';
             $params[] = '%' . $query . '%';
             $params[] = '%' . $query . '%';
         }
 
-        // Filtre par catégorie
+        // 2. Filtre par catégorie
         if ($categorieId !== null) {
             $whereConditions[] = 'livres.id_categorie = ?';
             $params[] = $categorieId;
+        }
+
+        // 3. Filtre par date (année) - On utilise substr pour une meilleure compatibilité avec SQLite
+        $driver = strtolower((string) $this->db->getAttribute(\PDO::ATTR_DRIVER_NAME));
+        $dateExpression = $driver === 'mysql'
+            ? 'YEAR(livres.created_at)' 
+            : "strftime('%Y', livres.created_at)";
+
+        if ($dateFiltre !== '' && ctype_digit($dateFiltre)) {
+            $whereConditions[] = $dateExpression . ' = ?';
+            $params[] = $dateFiltre;
+        }
+
+        // 4. Filtre par statut (uniquement pour les lecteurs connectés)
+        $leftJoinLectures = '';
+        $joinLecturesParams = [];
+        // Par défaut, on n'affiche pas de statut de lecture (NULL)
+        $selectStatutLecture = 'NULL AS statut_lecture';
+        
+        if ($user && $user['role'] === 'lecteur') {
+            $leftJoinLectures = 'LEFT JOIN lectures ON lectures.id_livre = livres.id AND lectures.id_lecteur = ?';
+            $joinLecturesParams[] = (int) $user['id'];
+            // Si l'utilisateur est un lecteur, on sélectionne le vrai statut
+            $selectStatutLecture = 'lectures.statut AS statut_lecture';
+
+            if ($statutFiltre === 'non_commence') {
+                $whereConditions[] = 'lectures.id IS NULL';
+            } elseif ($statutFiltre === 'en_cours') {
+                $whereConditions[] = "lectures.statut = 'en_cours'";
+            } elseif ($statutFiltre === 'termine') {
+                $whereConditions[] = "lectures.statut = 'termine'";
+            }
         }
 
         $where = '';
@@ -103,36 +143,54 @@ class LivrePageController
         $total = (int) $this->db->runQuery(
             'SELECT COUNT(*) FROM livres
              INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
+             ' . $leftJoinLectures . '
              ' . $where,
-            $params
+            array_merge($joinLecturesParams, $params)
         )->fetchColumn();
 
-        // Récupérer les livres avec le nom de l'auteur et de la catégorie
+        // Récupérer les livres
         $livres = $this->db->runQuery(
             'SELECT livres.id, livres.title, livres.content,
                     livres.id_auteur, livres.created_at,
                     utilisateurs.nom AS nom_auteur,
-                    categories.nom AS nom_categorie
+                    categories.nom AS nom_categorie,
+                    ' . $selectStatutLecture . '
              FROM livres
              INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
              LEFT JOIN categories ON categories.id = livres.id_categorie
+             ' . $leftJoinLectures . '
              ' . $where . '
              ORDER BY livres.created_at DESC
              LIMIT ? OFFSET ?',
-            array_merge($params, [$perPage, $offset])
+            array_merge($joinLecturesParams, $params, [$perPage, $offset])
         )->fetchAll();
 
-        // Récupérer toutes les catégories pour le menu déroulant du filtre
+        // Récupérer les catégories pour le filtre
         $categories = $this->db->runQuery('SELECT id, nom FROM categories ORDER BY nom ASC')->fetchAll();
+
+        // Récupérer les années disponibles pour le filtre de date
+        $driver = strtolower((string) $this->db->getAttribute(\PDO::ATTR_DRIVER_NAME));
+        $anneeExpression = $driver === 'mysql'
+            ? 'YEAR(created_at)'
+            : "strftime('%Y', created_at)";
+        $annees = $this->db->runQuery(
+            'SELECT DISTINCT ' . $anneeExpression . ' AS annee
+             FROM livres
+             WHERE created_at IS NOT NULL
+             ORDER BY annee DESC'
+        )->fetchAll();
 
         $this->app->render('livres/index', [
             'livres' => $livres,
             'categories' => $categories,
+            'annees' => $annees,
             'recherche' => $query,
             'categorie_selectionnee' => $categorieId,
+            'date_selectionnee' => $dateFiltre,
+            'statut_selectionne' => $statutFiltre,
             'page' => $page,
             'total_pages' => max(1, (int) ceil($total / $perPage)),
-            'utilisateur' => $this->utilisateur()
+            'utilisateur' => $user
         ]);
     }
 
