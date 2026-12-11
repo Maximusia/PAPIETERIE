@@ -48,6 +48,7 @@ class DashboardController
         $user['nom'] = $compte['nom'];
         $user['email'] = $compte['email'];
         $user['role'] = $compte['role'];
+
         $this->session->set('utilisateur', $user);
         $this->session->commit();
 
@@ -60,6 +61,7 @@ class DashboardController
             $this->dashboardLecteur($user);
             return;
         }
+
         if ($user['role'] === 'administrateur') {
             $this->dashboardAdministrateur($user);
             return;
@@ -67,7 +69,6 @@ class DashboardController
 
         $this->app->halt(403, 'Accès interdit.');
     }
-
 
     private function dashboardAdministrateur(array $user): void
     {
@@ -89,7 +90,7 @@ class DashboardController
 
         $nombreDemandes = (int) $this->db->runQuery(
             "SELECT COUNT(*) FROM demandes_auteur
-         WHERE statut = 'en_attente'"
+             WHERE statut = 'en_attente'"
         )->fetchColumn();
 
         $nombreLectures = (int) $this->db->runQuery(
@@ -98,22 +99,22 @@ class DashboardController
 
         $derniersUtilisateurs = $this->db->runQuery(
             'SELECT id, nom, email, role
-         FROM utilisateurs
-         ORDER BY id DESC
-         LIMIT 5'
+             FROM utilisateurs
+             ORDER BY id DESC
+             LIMIT 5'
         )->fetchAll();
 
         $dernieresDemandes = $this->db->runQuery(
             "SELECT demandes_auteur.id,
-                demandes_auteur.statut,
-                demandes_auteur.date_demande,
-                utilisateurs.nom,
-                utilisateurs.email
-         FROM demandes_auteur
-         INNER JOIN utilisateurs
-            ON utilisateurs.id = demandes_auteur.id_utilisateur
-         ORDER BY demandes_auteur.date_demande DESC
-         LIMIT 5"
+                    demandes_auteur.statut,
+                    demandes_auteur.date_demande,
+                    utilisateurs.nom,
+                    utilisateurs.email
+             FROM demandes_auteur
+             INNER JOIN utilisateurs
+                ON utilisateurs.id = demandes_auteur.id_utilisateur
+             ORDER BY demandes_auteur.date_demande DESC
+             LIMIT 5"
         )->fetchAll();
 
         $this->app->render('dashboard/index', [
@@ -130,7 +131,6 @@ class DashboardController
         ]);
     }
 
-
     private function dashboardAuteur(array $user): void
     {
         $idAuteur = (int) $user['id'];
@@ -142,56 +142,56 @@ class DashboardController
 
         $nombreLecteurs = (int) $this->db->runQuery(
             'SELECT COUNT(DISTINCT lectures.id_lecteur)
-         FROM lectures
-         INNER JOIN lectures_details
-            ON lectures_details.id_lecture = lectures.id
-         INNER JOIN livres
-            ON livres.id = lectures_details.id_livre
-         WHERE livres.id_auteur = ?',
+             FROM lectures
+             INNER JOIN lectures_details
+                ON lectures_details.id_lecture = lectures.id
+             INNER JOIN livres
+                ON livres.id = lectures_details.id_livre
+             WHERE livres.id_auteur = ?',
             [$idAuteur]
         )->fetchColumn();
 
         $nombreEnCours = (int) $this->db->runQuery(
             "SELECT COUNT(*)
-         FROM lectures
-         INNER JOIN lectures_details
-            ON lectures_details.id_lecture = lectures.id
-         INNER JOIN livres
-            ON livres.id = lectures_details.id_livre
-         WHERE livres.id_auteur = ?
-         AND lectures.statut = 'en_cours'",
+             FROM lectures
+             INNER JOIN lectures_details
+                ON lectures_details.id_lecture = lectures.id
+             INNER JOIN livres
+                ON livres.id = lectures_details.id_livre
+             WHERE livres.id_auteur = ?
+             AND lectures.statut = 'en_cours'",
             [$idAuteur]
         )->fetchColumn();
 
         $nombreTerminees = (int) $this->db->runQuery(
             "SELECT COUNT(*)
-         FROM lectures
-         INNER JOIN lectures_details
-            ON lectures_details.id_lecture = lectures.id
-         INNER JOIN livres
-            ON livres.id = lectures_details.id_livre
-         WHERE livres.id_auteur = ?
-         AND lectures.statut = 'termine'",
+             FROM lectures
+             INNER JOIN lectures_details
+                ON lectures_details.id_lecture = lectures.id
+             INNER JOIN livres
+                ON livres.id = lectures_details.id_livre
+             WHERE livres.id_auteur = ?
+             AND lectures.statut = 'termine'",
             [$idAuteur]
         )->fetchColumn();
 
         $statistiquesLivres = $this->db->runQuery(
             "SELECT
-            livres.id,
-            livres.title,
-            COUNT(DISTINCT lectures.id_lecteur) AS nombre_lecteurs,
-            SUM(CASE WHEN lectures.statut = 'en_cours'
-                THEN 1 ELSE 0 END) AS lectures_en_cours,
-            SUM(CASE WHEN lectures.statut = 'termine'
-                THEN 1 ELSE 0 END) AS lectures_terminees
-         FROM livres
-         LEFT JOIN lectures_details
-            ON lectures_details.id_livre = livres.id
-         LEFT JOIN lectures
-            ON lectures.id = lectures_details.id_lecture
-         WHERE livres.id_auteur = ?
-         GROUP BY livres.id, livres.title
-         ORDER BY nombre_lecteurs DESC, livres.id DESC",
+                livres.id,
+                livres.title,
+                COUNT(DISTINCT lectures.id_lecteur) AS nombre_lecteurs,
+                SUM(CASE WHEN lectures.statut = 'en_cours'
+                    THEN 1 ELSE 0 END) AS lectures_en_cours,
+                SUM(CASE WHEN lectures.statut = 'termine'
+                    THEN 1 ELSE 0 END) AS lectures_terminees
+             FROM livres
+             LEFT JOIN lectures_details
+                ON lectures_details.id_livre = livres.id
+             LEFT JOIN lectures
+                ON lectures.id = lectures_details.id_lecture
+             WHERE livres.id_auteur = ?
+             GROUP BY livres.id, livres.title
+             ORDER BY nombre_lecteurs DESC, livres.id DESC",
             [$idAuteur]
         )->fetchAll();
 
@@ -209,42 +209,43 @@ class DashboardController
         ]);
     }
 
-
     private function dashboardLecteur(array $user): void
     {
         $idLecteur = (int) $user['id'];
 
         $livresEnCours = $this->db->runQuery(
-            "SELECT livres.id, livres.title,
-                utilisateurs.nom AS nom_auteur,
-                lectures.updated_at
-         FROM lectures
-         INNER JOIN lectures_details
-            ON lectures_details.id_lecture = lectures.id
-         INNER JOIN livres
-            ON livres.id = lectures_details.id_livre
-         INNER JOIN utilisateurs
-            ON utilisateurs.id = livres.id_auteur
-         WHERE lectures.id_lecteur = ?
-         AND lectures.statut = 'en_cours'
-         ORDER BY lectures.updated_at DESC",
+            "SELECT livres.id,
+                    livres.title,
+                    utilisateurs.nom AS nom_auteur,
+                    lectures.updated_at
+             FROM lectures
+             INNER JOIN lectures_details
+                ON lectures_details.id_lecture = lectures.id
+             INNER JOIN livres
+                ON livres.id = lectures_details.id_livre
+             INNER JOIN utilisateurs
+                ON utilisateurs.id = livres.id_auteur
+             WHERE lectures.id_lecteur = ?
+             AND lectures.statut = 'en_cours'
+             ORDER BY lectures.updated_at DESC",
             [$idLecteur]
         )->fetchAll();
 
         $livresTermines = $this->db->runQuery(
-            "SELECT livres.id, livres.title,
-                utilisateurs.nom AS nom_auteur,
-                lectures.updated_at
-         FROM lectures
-         INNER JOIN lectures_details
-            ON lectures_details.id_lecture = lectures.id
-         INNER JOIN livres
-            ON livres.id = lectures_details.id_livre
-         INNER JOIN utilisateurs
-            ON utilisateurs.id = livres.id_auteur
-         WHERE lectures.id_lecteur = ?
-         AND lectures.statut = 'termine'
-         ORDER BY lectures.updated_at DESC",
+            "SELECT livres.id,
+                    livres.title,
+                    utilisateurs.nom AS nom_auteur,
+                    lectures.updated_at
+             FROM lectures
+             INNER JOIN lectures_details
+                ON lectures_details.id_lecture = lectures.id
+             INNER JOIN livres
+                ON livres.id = lectures_details.id_livre
+             INNER JOIN utilisateurs
+                ON utilisateurs.id = livres.id_auteur
+             WHERE lectures.id_lecteur = ?
+             AND lectures.statut = 'termine'
+             ORDER BY lectures.updated_at DESC",
             [$idLecteur]
         )->fetchAll();
 

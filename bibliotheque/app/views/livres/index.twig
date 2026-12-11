@@ -6,8 +6,7 @@
 {% block head %}
 <style nonce="{{ csp_nonce }}">
 
-/* ====== EN-TÊTE ====== */
-
+/* ===== EN-TÊTE ===== */
 .library-header {
     position: relative;
     overflow: hidden;
@@ -18,6 +17,7 @@
     color: #FFF9F0;
     box-shadow: var(--shadow);
 }
+
 .library-header::after {
     content: "❧";
     position: absolute;
@@ -28,6 +28,7 @@
     color: rgba(213, 173, 114, 0.13);
     pointer-events: none;
 }
+
 .library-label {
     color: var(--gold);
     font-size: 0.78rem;
@@ -35,19 +36,23 @@
     letter-spacing: 0.15em;
     text-transform: uppercase;
 }
+
 .library-header h1 {
     color: #FFF9F0;
     margin: 0.3rem 0 0.5rem;
 }
+
 .library-header p {
     color: #E5D6C5;
     margin: 0;
 }
+
 .library-header-actions {
     position: relative;
     z-index: 1;
     margin-top: 1.4rem;
 }
+
 .add-book-button {
     display: inline-flex;
     align-items: center;
@@ -60,6 +65,7 @@
     box-shadow: 0 6px 18px rgba(182, 107, 69, 0.35);
     transition: 0.25s;
 }
+
 .add-book-button:hover {
     background: #C47A52;
     color: white;
@@ -67,8 +73,7 @@
     text-decoration: none;
 }
 
-/* ====== RECHERCHE ET FILTRES ====== */
-
+/* ===== RECHERCHE ET FILTRES ===== */
 .search-bar {
     display: flex;
     align-items: center;
@@ -99,6 +104,7 @@
 }
 
 .search-field input {
+    width: 100%;
     padding-left: 2.8rem;
 }
 
@@ -128,6 +134,7 @@
     color: var(--text);
     font-weight: 600;
     font-size: 0.9rem;
+    white-space: nowrap;
 }
 
 .reset-link:hover {
@@ -136,8 +143,7 @@
     text-decoration: none;
 }
 
-/* ====== RÉSULTATS ====== */
-
+/* ===== RÉSULTATS ===== */
 .results-info {
     margin: 0 0 1.2rem;
     color: var(--muted);
@@ -155,6 +161,7 @@
     gap: 1.3rem;
 }
 
+/* ===== CARTES DES LIVRES ===== */
 .book-card {
     display: flex;
     flex-direction: column;
@@ -211,6 +218,21 @@
     color: var(--sage);
 }
 
+.book-meta span.status-termine {
+    background: #D4EDDA;
+    color: #155724;
+}
+
+.book-meta span.status-en_cours {
+    background: #FFF3CD;
+    color: #856404;
+}
+
+.book-meta span.status-non_commence {
+    background: #E2E3E5;
+    color: #383D41;
+}
+
 .book-excerpt {
     flex: 1;
     margin: 0 0 1.2rem;
@@ -236,8 +258,7 @@
     transform: translateX(3px);
 }
 
-/* ====== AUCUN RÉSULTAT ====== */
-
+/* ===== AUCUN RÉSULTAT ===== */
 .empty-state {
     padding: 3rem 1.5rem;
     text-align: center;
@@ -264,8 +285,7 @@
     margin: 0;
 }
 
-/* ====== PAGINATION ====== */
-
+/* ===== PAGINATION ===== */
 .pagination {
     display: flex;
     align-items: center;
@@ -301,11 +321,19 @@
     font-size: 0.92rem;
 }
 
-/* ====== RESPONSIVE ====== */
-
+/* ===== RESPONSIVE ===== */
 @media (max-width: 800px) {
     .books-list {
         grid-template-columns: 1fr;
+    }
+
+    .search-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-field {
+        width: 100%;
     }
 }
 
@@ -336,7 +364,6 @@
 {% block body %}
 
 <!-- EN-TÊTE -->
-
 <section class="library-header">
     <span class="library-label">Ma Lecture / Bibliothèque</span>
     <h1>Catalogue des livres</h1>
@@ -353,7 +380,6 @@
 
 
 <!-- RECHERCHE, TRI ET FILTRES -->
-
 <form method="get"
       action="{{ base_url }}livres"
       class="search-bar"
@@ -433,9 +459,43 @@
         </select>
     </div>
 
-    <button type="submit">Appliquer</button>
+    <!-- Filtre par année -->
+    <div class="filter-field">
+        <select name="date" aria-label="Filtrer par année">
+            <option value="">Toutes les années</option>
+            {% for annee in annees %}
+                <option value="{{ annee.annee }}"
+                    {% if date_selectionnee == annee.annee %}selected{% endif %}>
+                    {{ annee.annee }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
 
-    {% if recherche or auteur_selectionne > 0 or periode or tri != 'recent' or categorie_selectionnee %}
+    <!-- Filtre par statut : lecteurs uniquement -->
+    {% if utilisateur and utilisateur.role == 'lecteur' %}
+        <div class="filter-field">
+            <select name="statut" aria-label="Filtrer par statut de lecture">
+                <option value="">Tous les statuts</option>
+                <option value="non_commence"
+                    {% if statut_selectionne == 'non_commence' %}selected{% endif %}>
+                    Non commencé
+                </option>
+                <option value="en_cours"
+                    {% if statut_selectionne == 'en_cours' %}selected{% endif %}>
+                    En cours
+                </option>
+                <option value="termine"
+                    {% if statut_selectionne == 'termine' %}selected{% endif %}>
+                    Terminé
+                </option>
+            </select>
+        </div>
+    {% endif %}
+
+    <button type="submit">Appliquer les filtres</button>
+
+    {% if recherche or auteur_selectionne > 0 or periode or tri != 'recent' or categorie_selectionnee or date_selectionnee or statut_selectionne %}
         <a href="{{ base_url }}livres" class="reset-link">
             ✕ Réinitialiser
         </a>
@@ -445,27 +505,15 @@
 
 
 <!-- RÉSULTATS -->
-
 {% if livres %}
 
     <p class="results-info">
         {{ total }} livre(s) trouvé(s)
     </p>
 
-    {% if recherche or categorie_selectionnee %}
+    {% if recherche or auteur_selectionne > 0 or periode or tri != 'recent' or categorie_selectionnee or date_selectionnee or statut_selectionne %}
         <p class="results-info">
-            Résultats
-            {% if recherche %}
-                pour « <strong>{{ recherche }}</strong> »
-            {% endif %}
-
-            {% if categorie_selectionnee %}
-                {% for cat in categories %}
-                    {% if cat.id == categorie_selectionnee %}
-                        dans la catégorie <strong>{{ cat.nom }}</strong>
-                    {% endif %}
-                {% endfor %}
-            {% endif %}
+            Résultats correspondant à vos critères de recherche.
         </p>
     {% endif %}
 
@@ -493,6 +541,16 @@
                             ◷ {{ livre.created_at }}
                         </span>
                     {% endif %}
+
+                    {% if utilisateur and utilisateur.role == 'lecteur' %}
+                        {% if livre.statut_lecture == 'termine' %}
+                            <span class="status-termine">✓ Terminé</span>
+                        {% elseif livre.statut_lecture == 'en_cours' %}
+                            <span class="status-en_cours">⏳ En cours</span>
+                        {% else %}
+                            <span class="status-non_commence">Non commencé</span>
+                        {% endif %}
+                    {% endif %}
                 </div>
 
                 {% if livre.content %}
@@ -519,7 +577,7 @@
         <span class="empty-icon">❧</span>
         <h2>Aucun livre trouvé</h2>
 
-        {% if recherche or categorie_selectionnee or auteur_selectionne > 0 or periode %}
+        {% if recherche or categorie_selectionnee or auteur_selectionne > 0 or periode or date_selectionnee or statut_selectionne %}
             <p>
                 Aucun résultat pour vos critères.
                 Essayez avec d'autres filtres.
@@ -536,12 +594,11 @@
 
 
 <!-- PAGINATION -->
-
 {% if total_pages > 1 %}
 <nav aria-label="Pagination" class="pagination">
 
     {% if page > 1 %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri|url_encode }}&auteur={{ auteur_selectionne }}&periode={{ periode|url_encode }}&categorie={{ categorie_selectionnee|default('') }}&page={{ page - 1 }}">
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri|url_encode }}&auteur={{ auteur_selectionne }}&periode={{ periode|url_encode }}&categorie={{ categorie_selectionnee }}&date={{ date_selectionnee }}&statut={{ statut_selectionne|url_encode }}&page={{ page - 1 }}">
             ← Précédent
         </a>
     {% endif %}
@@ -551,7 +608,7 @@
     </span>
 
     {% if page < total_pages %}
-        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri|url_encode }}&auteur={{ auteur_selectionne }}&periode={{ periode|url_encode }}&categorie={{ categorie_selectionnee|default('') }}&page={{ page + 1 }}">
+        <a href="{{ base_url }}livres?q={{ recherche|url_encode }}&tri={{ tri|url_encode }}&auteur={{ auteur_selectionne }}&periode={{ periode|url_encode }}&categorie={{ categorie_selectionnee }}&date={{ date_selectionnee }}&statut={{ statut_selectionne|url_encode }}&page={{ page + 1 }}">
             Suivant →
         </a>
     {% endif %}
@@ -560,8 +617,7 @@
 {% endif %}
 
 
-<!-- RECHERCHE AVEC DÉLAI DE DÉCLENCHEMENT -->
-
+<!-- RECHERCHE AVEC DÉLAI -->
 <script nonce="{{ csp_nonce }}">
 document.addEventListener('DOMContentLoaded', () => {
     const formulaire = document.querySelector('.search-bar');

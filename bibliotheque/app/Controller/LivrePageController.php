@@ -1,3 +1,4 @@
+
 <?php
 
 declare(strict_types=1);
@@ -16,8 +17,11 @@ class LivrePageController
     private SimplePdo $db;
     private Session $session;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
-    {
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session
+    ) {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
@@ -26,6 +30,7 @@ class LivrePageController
     private function utilisateur(): ?array
     {
         $user = $this->session->get('utilisateur');
+
         return is_array($user) ? $user : null;
     }
 
@@ -72,11 +77,15 @@ class LivrePageController
      */
     public function index(): void
     {
-        // Récupération des critères
+        $user = $this->utilisateur();
+
+        // Critères de recherche
         $query = trim((string) ($_GET['q'] ?? ''));
         $tri = (string) ($_GET['tri'] ?? 'recent');
         $auteur = (int) ($_GET['auteur'] ?? 0);
         $periode = (string) ($_GET['periode'] ?? '');
+        $dateFiltre = trim((string) ($_GET['date'] ?? ''));
+        $statutFiltre = trim((string) ($_GET['statut'] ?? ''));
 
         $categorieId = !empty($_GET['categorie'])
             ? (int) $_GET['categorie']
@@ -135,6 +144,74 @@ class LivrePageController
             $periode = '';
         }
 
+        // Filtre par année
+        $driver = strtolower(
+            (string) $this->db->getAttribute(\PDO::ATTR_DRIVER_NAME)
+        );
+
+        $anneeExpression = $driver === 'mysql'
+            ? 'YEAR(livres.created_at)'
+            : "strftime('%Y', livres.created_at)";
+
+        if ($dateFiltre !== '' && ctype_digit($dateFiltre)) {
+            $conditions[] = $anneeExpression . ' = ?';
+            $params[] = $dateFiltre;
+        } else {
+            $dateFiltre = '';
+        }
+
+        // Statut de lecture pour les lecteurs
+        $selectStatutLecture = 'NULL AS statut_lecture';
+        $selectParams = [];
+
+        if ($user && ($user['role'] ?? '') === 'lecteur') {
+            $selectStatutLecture = "(
+                SELECT lectures.statut
+                FROM lectures
+                INNER JOIN lectures_details
+                    ON lectures_details.id_lecture = lectures.id
+                WHERE lectures.id_lecteur = ?
+                  AND lectures_details.id_livre = livres.id
+                ORDER BY lectures.updated_at DESC
+                LIMIT 1
+            ) AS statut_lecture";
+
+            $selectParams[] = (int) $user['id'];
+
+            if ($statutFiltre === 'non_commence') {
+                $conditions[] = "NOT EXISTS (
+                    SELECT 1
+                    FROM lectures
+                    INNER JOIN lectures_details
+                        ON lectures_details.id_lecture = lectures.id
+                    WHERE lectures.id_lecteur = ?
+                      AND lectures_details.id_livre = livres.id
+                )";
+
+                $params[] = (int) $user['id'];
+            } elseif (
+                $statutFiltre === 'en_cours' ||
+                $statutFiltre === 'termine'
+            ) {
+                $conditions[] = "EXISTS (
+                    SELECT 1
+                    FROM lectures
+                    INNER JOIN lectures_details
+                        ON lectures_details.id_lecture = lectures.id
+                    WHERE lectures.id_lecteur = ?
+                      AND lectures_details.id_livre = livres.id
+                      AND lectures.statut = ?
+                )";
+
+                $params[] = (int) $user['id'];
+                $params[] = $statutFiltre;
+            } else {
+                $statutFiltre = '';
+            }
+        } else {
+            $statutFiltre = '';
+        }
+
         $where = count($conditions) > 0
             ? 'WHERE ' . implode(' AND ', $conditions)
             : '';
@@ -143,13 +220,13 @@ class LivrePageController
         $total = (int) $this->db->runQuery(
             'SELECT COUNT(*)
              FROM livres
-             INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
-             LEFT JOIN categories ON categories.id = livres.id_categorie
+             INNER JOIN utilisateurs
+                ON utilisateurs.id = livres.id_auteur
              ' . $where,
             $params
         )->fetchColumn();
 
-        // Calcul de la pagination
+        // Pagination
         $totalPages = max(1, (int) ceil($total / $perPage));
 
         if ($page > $totalPages) {
@@ -160,33 +237,52 @@ class LivrePageController
 
         // Liste des livres
         $livres = $this->db->runQuery(
-            'SELECT livres.id, livres.title, livres.content,
-                    livres.id_auteur, livres.id_categorie,
+            'SELECT livres.id,
+                    livres.title,
+                    livres.content,
+                    livres.id_auteur,
+                    livres.id_categorie,
                     livres.created_at,
                     utilisateurs.nom AS nom_auteur,
-                    categories.nom AS nom_categorie
+                    categories.nom AS nom_categorie,
+                    ' . $selectStatutLecture . '
              FROM livres
-             INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
-             LEFT JOIN categories ON categories.id = livres.id_categorie
+             INNER JOIN utilisateurs
+                ON utilisateurs.id = livres.id_auteur
+             LEFT JOIN categories
+                ON categories.id = livres.id_categorie
              ' . $where . '
              ORDER BY ' . $tris[$tri] . ', livres.id DESC
              LIMIT ? OFFSET ?',
-            array_merge($params, [$perPage, $offset])
+            array_merge(
+                $selectParams,
+                $params,
+                [$perPage, $offset]
+            )
         )->fetchAll();
 
-        // Liste des auteurs pour le filtre
+        // Liste des auteurs
         $auteurs = $this->db->runQuery(
             'SELECT DISTINCT utilisateurs.id, utilisateurs.nom
              FROM utilisateurs
-             INNER JOIN livres ON livres.id_auteur = utilisateurs.id
+             INNER JOIN livres
+                ON livres.id_auteur = utilisateurs.id
              ORDER BY utilisateurs.nom ASC'
         )->fetchAll();
 
-        // Liste des catégories pour le filtre
+        // Liste des catégories
         $categories = $this->db->runQuery(
             'SELECT id, nom
              FROM categories
              ORDER BY nom ASC'
+        )->fetchAll();
+
+        // Années disponibles
+        $annees = $this->db->runQuery(
+            'SELECT DISTINCT ' . $anneeExpression . ' AS annee
+             FROM livres
+             WHERE created_at IS NOT NULL
+             ORDER BY annee DESC'
         )->fetchAll();
 
         $this->app->render('livres/index', [
@@ -196,12 +292,15 @@ class LivrePageController
             'auteur_selectionne' => $auteur,
             'periode' => $periode,
             'categorie_selectionnee' => $categorieId,
+            'date_selectionnee' => $dateFiltre,
+            'statut_selectionne' => $statutFiltre,
             'auteurs' => $auteurs,
             'categories' => $categories,
+            'annees' => $annees,
             'page' => $page,
             'total_pages' => $totalPages,
             'total' => $total,
-            'utilisateur' => $this->utilisateur()
+            'utilisateur' => $user
         ]);
     }
 
@@ -211,11 +310,14 @@ class LivrePageController
     public function show($id): void
     {
         $livre = $this->db->runQuery(
-            'SELECT livres.*, utilisateurs.nom AS nom_auteur,
+            'SELECT livres.*,
+                    utilisateurs.nom AS nom_auteur,
                     categories.nom AS nom_categorie
              FROM livres
-             INNER JOIN utilisateurs ON utilisateurs.id = livres.id_auteur
-             LEFT JOIN categories ON categories.id = livres.id_categorie
+             INNER JOIN utilisateurs
+                ON utilisateurs.id = livres.id_auteur
+             LEFT JOIN categories
+                ON categories.id = livres.id_categorie
              WHERE livres.id = ?',
             [(int) $id]
         )->fetch();
@@ -231,11 +333,13 @@ class LivrePageController
         if ($user && ($user['role'] ?? '') === 'lecteur') {
             $lecture = $this->db->runQuery(
                 'SELECT lectures.*, lectures_details.id_livre
-         FROM lectures
-         INNER JOIN lectures_details
-             ON lectures_details.id_lecture = lectures.id
-         WHERE lectures.id_lecteur = ?
-           AND lectures_details.id_livre = ?',
+                 FROM lectures
+                 INNER JOIN lectures_details
+                    ON lectures_details.id_lecture = lectures.id
+                 WHERE lectures.id_lecteur = ?
+                   AND lectures_details.id_livre = ?
+                 ORDER BY lectures.updated_at DESC
+                 LIMIT 1',
                 [(int) $user['id'], (int) $id]
             )->fetch() ?: null;
         }
@@ -250,6 +354,9 @@ class LivrePageController
         ]);
     }
 
+    /**
+     * Afficher le formulaire de création.
+     */
     public function createPage(): void
     {
         $user = $this->exigerAuteur();
@@ -269,6 +376,9 @@ class LivrePageController
         ]);
     }
 
+    /**
+     * Enregistrer un nouveau livre.
+     */
     public function store(): void
     {
         $user = $this->exigerAuteur();
@@ -282,6 +392,7 @@ class LivrePageController
         $data = $this->app->request()->data;
         $title = trim((string) ($data->title ?? ''));
         $content = trim((string) ($data->content ?? ''));
+
         $idCategorie = !empty($data->id_categorie)
             ? (int) $data->id_categorie
             : null;
@@ -330,13 +441,27 @@ class LivrePageController
             'INSERT INTO livres
                 (title, id_auteur, role_auteur, content, fichier_livre, id_categorie)
              VALUES (?, ?, ?, ?, ?, ?)',
-            [$title, (int) $user['id'], 'auteur', $content, $fichierLivre, $idCategorie]
+            [
+                $title,
+                (int) $user['id'],
+                'auteur',
+                $content,
+                $fichierLivre,
+                $idCategorie
+            ]
         );
 
-        $this->definirMessage('success', 'Le livre a été créé avec succès.');
+        $this->definirMessage(
+            'success',
+            'Le livre a été créé avec succès.'
+        );
+
         $this->app->redirect('/livres');
     }
 
+    /**
+     * Afficher le formulaire de modification.
+     */
     public function editPage($id): void
     {
         $user = $this->exigerAuteur();
@@ -346,12 +471,17 @@ class LivrePageController
         }
 
         $livre = $this->db->runQuery(
-            'SELECT * FROM livres WHERE id = ? AND id_auteur = ?',
+            'SELECT *
+             FROM livres
+             WHERE id = ? AND id_auteur = ?',
             [(int) $id, (int) $user['id']]
         )->fetch();
 
         if (!$livre) {
-            $this->app->halt(404, 'Livre introuvable ou accès refusé.');
+            $this->app->halt(
+                404,
+                'Livre introuvable ou accès refusé.'
+            );
             return;
         }
 
@@ -366,6 +496,9 @@ class LivrePageController
         ]);
     }
 
+    /**
+     * Modifier un livre.
+     */
     public function update($id): void
     {
         $user = $this->exigerAuteur();
@@ -379,6 +512,7 @@ class LivrePageController
         $data = $this->app->request()->data;
         $title = trim((string) ($data->title ?? ''));
         $content = trim((string) ($data->content ?? ''));
+
         $idCategorie = !empty($data->id_categorie)
             ? (int) $data->id_categorie
             : null;
@@ -445,20 +579,37 @@ class LivrePageController
 
         $this->db->runQuery(
             'UPDATE livres
-             SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP,
-                 fichier_livre = ?, id_categorie = ?
+             SET title = ?,
+                 content = ?,
+                 updated_at = CURRENT_TIMESTAMP,
+                 fichier_livre = ?,
+                 id_categorie = ?
              WHERE id = ? AND id_auteur = ?',
-            [$title, $content, $fichierLivre, $idCategorie, (int) $id, (int) $user['id']]
+            [
+                $title,
+                $content,
+                $fichierLivre,
+                $idCategorie,
+                (int) $id,
+                (int) $user['id']
+            ]
         );
 
         if ($nouveauFichier !== null && $ancienFichier !== null) {
             $this->supprimerFichierLivre($ancienFichier);
         }
 
-        $this->definirMessage('success', 'Le livre a été modifié avec succès.');
+        $this->definirMessage(
+            'success',
+            'Le livre a été modifié avec succès.'
+        );
+
         $this->app->redirect('/livres/' . (int) $id);
     }
 
+    /**
+     * Supprimer un livre.
+     */
     public function delete($id): void
     {
         $user = $this->exigerAuteur();
@@ -472,7 +623,10 @@ class LivrePageController
         $data = $this->app->request()->data;
 
         if (($data->confirmation ?? '') !== 'oui') {
-            $this->app->halt(400, 'Veuillez confirmer la suppression.');
+            $this->app->halt(
+                400,
+                'Veuillez confirmer la suppression.'
+            );
             return;
         }
 
@@ -489,7 +643,8 @@ class LivrePageController
         }
 
         $stmt = $this->db->runQuery(
-            'DELETE FROM livres WHERE id = ? AND id_auteur = ?',
+            'DELETE FROM livres
+             WHERE id = ? AND id_auteur = ?',
             [(int) $id, (int) $user['id']]
         );
 
@@ -504,10 +659,17 @@ class LivrePageController
                 : null
         );
 
-        $this->definirMessage('success', 'Le livre a été supprimé avec succès.');
+        $this->definirMessage(
+            'success',
+            'Le livre a été supprimé avec succès.'
+        );
+
         $this->app->redirect('/mes-livres');
     }
 
+    /**
+     * Commencer la lecture d'un livre.
+     */
     public function commencer($id): void
     {
         $user = $this->utilisateur();
@@ -540,41 +702,62 @@ class LivrePageController
 
         // Rechercher une session de lecture en cours
         $lecture = $this->db->runQuery(
-            "SELECT id FROM lectures
-     WHERE id_lecteur = ? AND statut = 'en_cours'
-     ORDER BY created_at DESC
-     LIMIT 1",
+            "SELECT id
+             FROM lectures
+             WHERE id_lecteur = ?
+               AND statut = 'en_cours'
+             ORDER BY created_at DESC
+             LIMIT 1",
             [(int) $user['id']]
         )->fetch();
 
         // Créer une session si aucune n'existe
         if (!$lecture) {
             $this->db->runQuery(
-                "INSERT INTO lectures (id_lecteur, statut)
-         VALUES (?, 'en_cours')",
+                "INSERT INTO lectures
+                    (id_lecteur, role_lecteur, statut)
+                 VALUES (?, 'lecteur', 'en_cours')",
                 [(int) $user['id']]
             );
 
             $lecture = $this->db->runQuery(
-                "SELECT id FROM lectures
-         WHERE id_lecteur = ? AND statut = 'en_cours'
-         ORDER BY id DESC
-         LIMIT 1",
+                "SELECT id
+                 FROM lectures
+                 WHERE id_lecteur = ?
+                   AND statut = 'en_cours'
+                 ORDER BY id DESC
+                 LIMIT 1",
                 [(int) $user['id']]
             )->fetch();
         }
 
+        if (!$lecture) {
+            $this->app->halt(
+                500,
+                'Impossible de créer la lecture.'
+            );
+            return;
+        }
+
         // Ajouter le livre à la session
         $this->db->runQuery(
-            "INSERT OR IGNORE INTO lectures_details (id_lecture, id_livre)
-     VALUES (?, ?)",
+            'INSERT OR IGNORE INTO lectures_details
+                (id_lecture, id_livre)
+             VALUES (?, ?)',
             [(int) $lecture['id'], (int) $id]
         );
 
-        $this->definirMessage('success', 'Lecture commencée avec succès.');
+        $this->definirMessage(
+            'success',
+            'Lecture commencée avec succès.'
+        );
+
         $this->app->redirect('/livres/' . (int) $id);
     }
 
+    /**
+     * Terminer la lecture d'un livre.
+     */
     public function terminer($id): void
     {
         $user = $this->utilisateur();
@@ -598,12 +781,14 @@ class LivrePageController
         // Retrouver la session contenant ce livre
         $lecture = $this->db->runQuery(
             "SELECT lectures.id
-         FROM lectures
-         INNER JOIN lectures_details
-             ON lectures_details.id_lecture = lectures.id
-         WHERE lectures.id_lecteur = ?
-           AND lectures_details.id_livre = ?
-           AND lectures.statut = 'en_cours'",
+             FROM lectures
+             INNER JOIN lectures_details
+                ON lectures_details.id_lecture = lectures.id
+             WHERE lectures.id_lecteur = ?
+               AND lectures_details.id_livre = ?
+               AND lectures.statut = 'en_cours'
+             ORDER BY lectures.updated_at DESC
+             LIMIT 1",
             [(int) $user['id'], (int) $id]
         )->fetch();
 
@@ -612,16 +797,20 @@ class LivrePageController
             return;
         }
 
-        // Terminer la session
+        // Terminer la session de lecture
         $this->db->runQuery(
             "UPDATE lectures
-         SET statut = 'termine',
-             updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?",
+             SET statut = 'termine',
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?",
             [(int) $lecture['id']]
         );
 
-        $this->definirMessage('success', 'Lecture terminée avec succès.');
+        $this->definirMessage(
+            'success',
+            'Lecture terminée avec succès.'
+        );
+
         $this->app->redirect('/livres/' . (int) $id);
     }
 
@@ -676,12 +865,17 @@ class LivrePageController
 
         // Récupération des livres avec leur catégorie
         $livres = $this->db->runQuery(
-            'SELECT livres.id, livres.title, livres.content,
-                    livres.fichier_livre, livres.id_categorie,
-                    livres.created_at, livres.updated_at,
+            'SELECT livres.id,
+                    livres.title,
+                    livres.content,
+                    livres.fichier_livre,
+                    livres.id_categorie,
+                    livres.created_at,
+                    livres.updated_at,
                     categories.nom AS nom_categorie
              FROM livres
-             LEFT JOIN categories ON categories.id = livres.id_categorie
+             LEFT JOIN categories
+                ON categories.id = livres.id_categorie
              ' . $where . '
              ORDER BY ' . $tris[$tri] . ', livres.id DESC',
             $params
@@ -696,6 +890,9 @@ class LivrePageController
         ]);
     }
 
+    /**
+     * Télécharger le fichier PDF d'un livre.
+     */
     public function telecharger($id): void
     {
         $livre = $this->db->runQuery(
@@ -718,6 +915,7 @@ class LivrePageController
         }
 
         $projectRoot = dirname(__DIR__, 2);
+
         $fullPath = $projectRoot . DIRECTORY_SEPARATOR
             . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
 
@@ -744,8 +942,13 @@ class LivrePageController
         );
     }
 
-    private function definirMessage(string $type, string $message): void
-    {
+    /**
+     * Définir un message flash.
+     */
+    private function definirMessage(
+        string $type,
+        string $message
+    ): void {
         $this->session->set('flash', [
             'type' => $type,
             'message' => $message
@@ -754,6 +957,9 @@ class LivrePageController
         $this->session->commit();
     }
 
+    /**
+     * Afficher une page d'erreur.
+     */
     private function afficherErreur(
         int $code,
         string $titre,
@@ -768,6 +974,9 @@ class LivrePageController
         ]);
     }
 
+    /**
+     * Enregistrer un fichier PDF.
+     */
     private function enregistrerFichierLivre(): ?string
     {
         $files = $this->app->request()->getUploadedFiles();
@@ -797,7 +1006,10 @@ class LivrePageController
         }
 
         $extension = strtolower(
-            pathinfo($file->getClientFilename(), PATHINFO_EXTENSION)
+            pathinfo(
+                $file->getClientFilename(),
+                PATHINFO_EXTENSION
+            )
         );
 
         $mime = mime_content_type($file->getTempName());
@@ -813,7 +1025,10 @@ class LivrePageController
         $directory = $projectRoot . DIRECTORY_SEPARATOR
             . 'storage' . DIRECTORY_SEPARATOR . 'livres';
 
-        if (!is_dir($directory) && !mkdir($directory, 0775, true)) {
+        if (
+            !is_dir($directory) &&
+            !mkdir($directory, 0775, true)
+        ) {
             throw new RuntimeException(
                 'Impossible de créer le dossier de stockage.'
             );
@@ -847,8 +1062,12 @@ class LivrePageController
         return $relativePath;
     }
 
-    private function supprimerFichierLivre(?string $relativePath): void
-    {
+    /**
+     * Supprimer le fichier PDF d'un livre.
+     */
+    private function supprimerFichierLivre(
+        ?string $relativePath
+    ): void {
         if (
             !$relativePath ||
             strncmp($relativePath, 'storage/livres/', 15) !== 0
