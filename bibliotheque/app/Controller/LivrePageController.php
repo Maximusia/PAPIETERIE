@@ -230,8 +230,12 @@ class LivrePageController
 
         if ($user && ($user['role'] ?? '') === 'lecteur') {
             $lecture = $this->db->runQuery(
-                'SELECT * FROM lectures
-                 WHERE id_lecteur = ? AND id_livre = ?',
+                'SELECT lectures.*, lectures_details.id_livre
+         FROM lectures
+         INNER JOIN lectures_details
+             ON lectures_details.id_lecture = lectures.id
+         WHERE lectures.id_lecteur = ?
+           AND lectures_details.id_livre = ?',
                 [(int) $user['id'], (int) $id]
             )->fetch() ?: null;
         }
@@ -534,10 +538,37 @@ class LivrePageController
             return;
         }
 
+        // Rechercher une session de lecture en cours
+        $lecture = $this->db->runQuery(
+            "SELECT id FROM lectures
+     WHERE id_lecteur = ? AND statut = 'en_cours'
+     ORDER BY created_at DESC
+     LIMIT 1",
+            [(int) $user['id']]
+        )->fetch();
+
+        // Créer une session si aucune n'existe
+        if (!$lecture) {
+            $this->db->runQuery(
+                "INSERT INTO lectures (id_lecteur, statut)
+         VALUES (?, 'en_cours')",
+                [(int) $user['id']]
+            );
+
+            $lecture = $this->db->runQuery(
+                "SELECT id FROM lectures
+         WHERE id_lecteur = ? AND statut = 'en_cours'
+         ORDER BY id DESC
+         LIMIT 1",
+                [(int) $user['id']]
+            )->fetch();
+        }
+
+        // Ajouter le livre à la session
         $this->db->runQuery(
-            "INSERT OR IGNORE INTO lectures (id_lecteur, id_livre, statut)
-             VALUES (?, ?, 'en_cours')",
-            [(int) $user['id'], (int) $id]
+            "INSERT OR IGNORE INTO lectures_details (id_lecture, id_livre)
+     VALUES (?, ?)",
+            [(int) $lecture['id'], (int) $id]
         );
 
         $this->definirMessage('success', 'Lecture commencée avec succès.');
@@ -564,27 +595,33 @@ class LivrePageController
 
         $this->verifierCsrf();
 
-        $stmt = $this->db->runQuery(
-            "UPDATE lectures
-             SET statut = 'termine', updated_at = CURRENT_TIMESTAMP
-             WHERE id_lecteur = ? AND id_livre = ?",
+        // Retrouver la session contenant ce livre
+        $lecture = $this->db->runQuery(
+            "SELECT lectures.id
+         FROM lectures
+         INNER JOIN lectures_details
+             ON lectures_details.id_lecture = lectures.id
+         WHERE lectures.id_lecteur = ?
+           AND lectures_details.id_livre = ?
+           AND lectures.statut = 'en_cours'",
             [(int) $user['id'], (int) $id]
-        );
+        )->fetch();
 
-        if ($stmt->rowCount() === 0) {
-            $lecture = $this->db->runQuery(
-                'SELECT id FROM lectures
-                 WHERE id_lecteur = ? AND id_livre = ?',
-                [(int) $user['id'], (int) $id]
-            )->fetch();
-
-            if (!$lecture) {
-                $this->app->halt(404, 'Lecture introuvable.');
-                return;
-            }
+        if (!$lecture) {
+            $this->app->halt(404, 'Lecture introuvable.');
+            return;
         }
 
-        $this->definirMessage('success', 'Livre marqué comme terminé.');
+        // Terminer la session
+        $this->db->runQuery(
+            "UPDATE lectures
+         SET statut = 'termine',
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?",
+            [(int) $lecture['id']]
+        );
+
+        $this->definirMessage('success', 'Lecture terminée avec succès.');
         $this->app->redirect('/livres/' . (int) $id);
     }
 

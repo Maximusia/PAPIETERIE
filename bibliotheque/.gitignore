@@ -5,7 +5,7 @@
 /.runway-creds.json
 /app/config/config.php
 /.env
-/database.sqlite
+/*.sqlite
 /app/cache/*
 !/app/cache/.gitkeep
 /app/log/*
