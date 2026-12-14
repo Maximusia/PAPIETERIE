@@ -80,3 +80,5 @@ $router->group('', function (Router $router) use ($config) {
         });
     }
 }, [SecurityHeadersMiddleware::class]);
+
+$router->get('/livres/@id:[0-9]+/telecharger', [LivrePageController::class, 'telecharger']);

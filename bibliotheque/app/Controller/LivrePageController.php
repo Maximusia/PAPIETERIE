@@ -44,7 +44,7 @@ class LivrePageController
             $sessionToken === '' ||
             !hash_equals($sessionToken, $token)
         ) {
-            $this->app->halt(403, 'Requête non autorisée.');
+            $this->app->halt(403, 'RequÃªte non autorisÃ©e.');
             exit;
         }
     }
@@ -74,8 +74,8 @@ class LivrePageController
         if (($user['role'] ?? '') !== 'auteur') {
             $this->afficherErreur(
                 403,
-                'Accès interdit',
-                'Cette action est réservée aux auteurs.'
+                'AccÃ¨s interdit',
+                'Cette action est rÃ©servÃ©e aux auteurs.'
             );
 
             return null;
@@ -91,7 +91,7 @@ class LivrePageController
     {
         $user = $this->utilisateur();
 
-        // Critères de recherche
+        // CritÃ¨res de recherche
         $query = trim((string) ($_GET['q'] ?? ''));
         $tri = (string) ($_GET['tri'] ?? 'recent');
         $auteur = (int) ($_GET['auteur'] ?? 0);
@@ -106,7 +106,7 @@ class LivrePageController
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 5;
 
-        // Tri autorisé
+        // Tri autorisÃ©
         $tris = [
             'recent' => 'livres.created_at DESC',
             'ancien' => 'livres.created_at ASC',
@@ -136,13 +136,13 @@ class LivrePageController
             $params[] = $auteur;
         }
 
-        // Filtre par catégorie
+        // Filtre par catÃ©gorie
         if ($categorieId !== null) {
             $conditions[] = 'livres.id_categorie = ?';
             $params[] = $categorieId;
         }
 
-        // Filtre par période
+        // Filtre par pÃ©riode
         $periodes = [
             '7j' => '-7 days',
             '30j' => '-30 days',
@@ -156,7 +156,7 @@ class LivrePageController
             $periode = '';
         }
 
-        // Filtre par année
+        // Filtre par annÃ©e
         $driver = strtolower(
             (string) $this->db->getAttribute(\PDO::ATTR_DRIVER_NAME)
         );
@@ -228,7 +228,7 @@ class LivrePageController
             ? 'WHERE ' . implode(' AND ', $conditions)
             : '';
 
-        // Nombre total de résultats
+        // Nombre total de rÃ©sultats
         $total = (int) $this->db->runQuery(
             'SELECT COUNT(*)
              FROM livres
@@ -283,14 +283,14 @@ class LivrePageController
              ORDER BY utilisateurs.nom ASC'
         )->fetchAll();
 
-        // Liste des catégories
+        // Liste des catÃ©gories
         $categories = $this->db->runQuery(
             'SELECT id, nom
              FROM categories
              ORDER BY nom ASC'
         )->fetchAll();
 
-        // Années disponibles
+        // AnnÃ©es disponibles
         $annees = $this->db->runQuery(
             'SELECT DISTINCT ' . $anneeExpression . ' AS annee
              FROM livres
@@ -318,7 +318,7 @@ class LivrePageController
     }
 
     /**
-     * Afficher le détail d'un livre.
+     * Afficher le dÃ©tail d'un livre.
      */
     public function show($id): void
     {
@@ -368,7 +368,7 @@ class LivrePageController
     }
 
     /**
-     * Afficher le formulaire de création.
+     * Afficher le formulaire de crÃ©ation.
      */
     public function createPage(): void
     {
@@ -485,7 +485,7 @@ class LivrePageController
 
         $this->definirMessage(
             'success',
-            'Le livre a été créé avec succès.'
+            'Le livre a Ã©tÃ© crÃ©Ã© avec succÃ¨s.'
         );
 
         $this->app->redirect('/livres');
@@ -512,7 +512,7 @@ class LivrePageController
         if (!$livre) {
             $this->app->halt(
                 404,
-                'Livre introuvable ou accès refusé.'
+                'Livre introuvable ou accÃ¨s refusÃ©.'
             );
             return;
         }
@@ -644,7 +644,7 @@ class LivrePageController
 
         $this->definirMessage(
             'success',
-            'Le livre a été modifié avec succès.'
+            'Le livre a Ã©tÃ© modifiÃ© avec succÃ¨s.'
         );
 
         $this->app->redirect('/livres/' . (int) $id);
@@ -704,7 +704,7 @@ class LivrePageController
 
         $this->definirMessage(
             'success',
-            'Le livre a été supprimé avec succès.'
+            'Le livre a Ã©tÃ© supprimÃ© avec succÃ¨s.'
         );
 
         $this->app->redirect('/mes-livres');
@@ -725,7 +725,7 @@ class LivrePageController
         if (($user['role'] ?? '') !== 'lecteur') {
             $this->afficherErreur(
                 403,
-                'Accès interdit',
+                'Accâ”œÂ¿s interdit',
                 'Seuls les lecteurs peuvent commencer une lecture.'
             );
             return;
@@ -754,7 +754,7 @@ class LivrePageController
             [(int) $user['id']]
         )->fetch();
 
-        // Créer une session si aucune n'existe
+        // Crâ”œÂ®er une session si aucune n'existe
         if (!$lecture) {
             $this->db->runQuery(
                 "INSERT INTO lectures
@@ -777,12 +777,12 @@ class LivrePageController
         if (!$lecture) {
             $this->app->halt(
                 500,
-                'Impossible de créer la lecture.'
+                'Impossible de crâ”œÂ®er la lecture.'
             );
             return;
         }
 
-        // Ajouter le livre à la session
+        // Ajouter le livre â”œÃ¡ la session
         $this->db->runQuery(
             'INSERT OR IGNORE INTO lectures_details
                 (id_lecture, id_livre)
@@ -792,7 +792,7 @@ class LivrePageController
 
         $this->definirMessage(
             'success',
-            'Lecture commencée avec succès.'
+            'Lecture commencâ”œÂ®e avec succâ”œÂ¿s.'
         );
 
         $this->app->redirect('/livres/' . (int) $id);
@@ -813,7 +813,7 @@ class LivrePageController
         if (($user['role'] ?? '') !== 'lecteur') {
             $this->afficherErreur(
                 403,
-                'Accès interdit',
+                'Accâ”œÂ¿s interdit',
                 'Seuls les lecteurs peuvent terminer une lecture.'
             );
             return;
@@ -851,14 +851,14 @@ class LivrePageController
 
         $this->definirMessage(
             'success',
-            'Lecture terminée avec succès.'
+            'Lecture terminâ”œÂ®e avec succâ”œÂ¿s.'
         );
 
         $this->app->redirect('/livres/' . (int) $id);
     }
 
     /**
-     * Liste des livres appartenant à l'auteur connecté.
+     * Liste des livres appartenant â”œÃ¡ l'auteur connectâ”œÂ®.
      */
     public function mesLivres(): void
     {
@@ -868,12 +868,12 @@ class LivrePageController
             return;
         }
 
-        // Critères de recherche et de filtrage
+        // Critâ”œÂ¿res de recherche et de filtrage
         $recherche = trim((string) ($_GET['q'] ?? ''));
         $tri = (string) ($_GET['tri'] ?? 'recent');
         $pdf = (string) ($_GET['pdf'] ?? '');
 
-        // Tri autorisé
+        // Tri autorisâ”œÂ®
         $tris = [
             'recent' => 'livres.created_at DESC',
             'ancien' => 'livres.created_at ASC',
@@ -906,7 +906,7 @@ class LivrePageController
 
         $where = 'WHERE ' . implode(' AND ', $conditions);
 
-        // Récupération des livres avec leur catégorie
+        // Râ”œÂ®cupâ”œÂ®ration des livres avec leur catâ”œÂ®gorie
         $livres = $this->db->runQuery(
             'SELECT livres.id,
             livres.title,
@@ -927,7 +927,7 @@ class LivrePageController
     }
 
     /**
-     * Télécharger le fichier PDF d'un livre.
+     * Tâ”œÂ®lâ”œÂ®charger le fichier PDF d'un livre.
      */
     public function telecharger($id): void
     {
@@ -979,7 +979,7 @@ class LivrePageController
     }
 
     /**
-     * Définir un message flash.
+     * Dâ”œÂ®finir un message flash.
      */
     private function definirMessage(
         string $type,
@@ -1025,19 +1025,19 @@ class LivrePageController
 
         if (!($file instanceof UploadedFile)) {
             throw new RuntimeException(
-                'Veuillez sélectionner un seul fichier PDF.'
+                'Veuillez sâ”œÂ®lectionner un seul fichier PDF.'
             );
         }
 
         if ($file->getError() !== UPLOAD_ERR_OK) {
             throw new RuntimeException(
-                'Le téléversement du fichier a échoué.'
+                'Le tâ”œÂ®lâ”œÂ®versement du fichier a â”œÂ®chouâ”œÂ®.'
             );
         }
 
         if ($file->getSize() > 10 * 1024 * 1024) {
             throw new RuntimeException(
-                'Le fichier PDF ne doit pas dépasser 10 Mo.'
+                'Le fichier PDF ne doit pas dâ”œÂ®passer 10 Mo.'
             );
         }
 
@@ -1052,7 +1052,7 @@ class LivrePageController
 
         if ($extension !== 'pdf' || $mime !== 'application/pdf') {
             throw new RuntimeException(
-                'Le fichier doit être au format PDF.'
+                'Le fichier doit â”œÂ¬tre au format PDF.'
             );
         }
 
@@ -1066,7 +1066,7 @@ class LivrePageController
             !mkdir($directory, 0775, true)
         ) {
             throw new RuntimeException(
-                'Impossible de créer le dossier de stockage.'
+                'Impossible de crâ”œÂ®er le dossier de stockage.'
             );
         }
 
@@ -1087,7 +1087,7 @@ class LivrePageController
             }
 
             throw new RuntimeException(
-                'Impossible d’enregistrer le fichier PDF.'
+                'Impossible dÃ”Ã‡Ã–enregistrer le fichier PDF.'
             );
         }
 
