@@ -178,7 +178,10 @@ class UtilisateurController
             empty($utilisateur['mot_de_passe']) ||
             !password_verify($motDePasse, $utilisateur['mot_de_passe'])
         ) {
-            $this->app->halt(401, 'Email ou mot de passe incorrect.');
+            $this->app->render('auth/login', [
+                'csrf_token' => $sessionToken,
+                'erreur' => 'Adresse e-mail ou mot de passe incorrect.'
+            ]);
             return;
         }
 
@@ -247,166 +250,166 @@ class UtilisateurController
 
         $this->app->json($data, 200, true, 'utf-8', JSON_PRETTY_PRINT);
     }
-public function store(): void
-{
-    $data = $this->app->request()->data;
+    public function store(): void
+    {
+        $data = $this->app->request()->data;
 
-    $nom = trim((string) ($data->nom ?? ''));
-    $email = trim((string) ($data->email ?? ''));
-    $motDePasse = (string) ($data->mot_de_passe ?? '');
-    $roleDemande = (string) ($data->role ?? 'lecteur');
+        $nom = trim((string) ($data->nom ?? ''));
+        $email = trim((string) ($data->email ?? ''));
+        $motDePasse = (string) ($data->mot_de_passe ?? '');
+        $roleDemande = (string) ($data->role ?? 'lecteur');
 
-    if (
-        $nom === '' ||
-        !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-        strlen($motDePasse) < 8 ||
-        !in_array($roleDemande, ['lecteur', 'auteur'], true)
-    ) {
-        $this->app->json([
-            'erreur' => 'Informations invalides.'
-        ], 400);
-        return;
-    }
+        if (
+            $nom === '' ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            strlen($motDePasse) < 8 ||
+            !in_array($roleDemande, ['lecteur', 'auteur'], true)
+        ) {
+            $this->app->json([
+                'erreur' => 'Informations invalides.'
+            ], 400);
+            return;
+        }
 
-    $stmt = $this->db->runQuery(
-        'SELECT id FROM utilisateurs WHERE email = ?',
-        [$email]
-    );
-
-    if ($stmt->fetch()) {
-        $this->app->json([
-            'erreur' => 'Cette adresse email est déjà utilisée.'
-        ], 409);
-        return;
-    }
-
-    // Toute inscription publique crée un compte lecteur.
-    // Le choix auteur crée une demande en attente.
-    $role = 'lecteur';
-    $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
-
-    $this->db->beginTransaction();
-
-    try {
-        $this->db->runQuery(
-            'INSERT INTO utilisateurs (nom, email, role, mot_de_passe)
-             VALUES (?, ?, ?, ?)',
-            [$nom, $email, $role, $hash]
+        $stmt = $this->db->runQuery(
+            'SELECT id FROM utilisateurs WHERE email = ?',
+            [$email]
         );
 
-        $id = (int) $this->db->lastInsertId();
+        if ($stmt->fetch()) {
+            $this->app->json([
+                'erreur' => 'Cette adresse email est déjà utilisée.'
+            ], 409);
+            return;
+        }
 
-        if ($roleDemande === 'auteur') {
+        // Toute inscription publique crée un compte lecteur.
+        // Le choix auteur crée une demande en attente.
+        $role = 'lecteur';
+        $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
+
+        $this->db->beginTransaction();
+
+        try {
             $this->db->runQuery(
-                "INSERT INTO demandes_auteur (id_utilisateur)
-                 VALUES (?)",
-                [$id]
+                'INSERT INTO utilisateurs (nom, email, role, mot_de_passe)
+             VALUES (?, ?, ?, ?)',
+                [$nom, $email, $role, $hash]
             );
-        }
 
-        $this->db->commit();
-    } catch (\Throwable $e) {
-        if ($this->db->inTransaction()) {
-            $this->db->rollBack();
+            $id = (int) $this->db->lastInsertId();
+
+            if ($roleDemande === 'auteur') {
+                $this->db->runQuery(
+                    "INSERT INTO demandes_auteur (id_utilisateur)
+                 VALUES (?)",
+                    [$id]
+                );
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            $this->app->json([
+                'erreur' => 'Impossible de créer le compte.'
+            ], 500);
+            return;
         }
 
         $this->app->json([
-            'erreur' => 'Impossible de créer le compte.'
-        ], 500);
-        return;
+            'message' => 'Inscription réussie.',
+            'id' => $id,
+            'nom' => $nom,
+            'email' => $email,
+            'role' => $role
+        ], 201);
     }
+    public function login(): void
+    {
+        $data = $this->app->request()->data;
 
-    $this->app->json([
-        'message' => 'Inscription réussie.',
-        'id' => $id,
-        'nom' => $nom,
-        'email' => $email,
-        'role' => $role
-    ], 201);
-}
-public function login(): void
-{
-    $data = $this->app->request()->data;
+        $email = trim((string) ($data->email ?? ''));
+        $motDePasse = (string) ($data->mot_de_passe ?? '');
 
-    $email = trim((string) ($data->email ?? ''));
-    $motDePasse = (string) ($data->mot_de_passe ?? '');
+        // Vérifier les champs
+        if ($email === '' || $motDePasse === '') {
+            $this->app->json([
+                'erreur' => 'Email et mot de passe obligatoires.'
+            ], 400);
+            return;
+        }
 
-    // Vérifier les champs
-    if ($email === '' || $motDePasse === '') {
-        $this->app->json([
-            'erreur' => 'Email et mot de passe obligatoires.'
-        ], 400);
-        return;
-    }
-
-    // Rechercher l'utilisateur
-    $stmt = $this->db->runQuery(
-        'SELECT id, nom, email, role, mot_de_passe
+        // Rechercher l'utilisateur
+        $stmt = $this->db->runQuery(
+            'SELECT id, nom, email, role, mot_de_passe
          FROM utilisateurs
          WHERE email = ?',
-        [$email]
-    );
+            [$email]
+        );
 
-    $utilisateur = $stmt->fetch();
+        $utilisateur = $stmt->fetch();
 
-    // Vérifier les identifiants
-    if (
-        !$utilisateur ||
-        empty($utilisateur['mot_de_passe']) ||
-        !password_verify($motDePasse, $utilisateur['mot_de_passe'])
-    ) {
-        $this->app->json([
-            'erreur' => 'Email ou mot de passe incorrect.'
-        ], 401);
-        return;
-    }
+        // Vérifier les identifiants
+        if (
+            !$utilisateur ||
+            empty($utilisateur['mot_de_passe']) ||
+            !password_verify($motDePasse, $utilisateur['mot_de_passe'])
+        ) {
+            $this->app->json([
+                'erreur' => 'Email ou mot de passe incorrect.'
+            ], 401);
+            return;
+        }
 
-    // Renouveler l'identifiant de session
-    $this->session->regenerate(true);
+        // Renouveler l'identifiant de session
+        $this->session->regenerate(true);
 
-    // Enregistrer l'utilisateur connecté
-    $this->session->set('utilisateur', [
-        'id' => (int) $utilisateur['id'],
-        'nom' => $utilisateur['nom'],
-        'email' => $utilisateur['email'],
-        'role' => $utilisateur['role']
-    ]);
-
-    $this->session->commit();
-
-    $this->app->json([
-        'message' => 'Connexion réussie.',
-        'utilisateur' => [
+        // Enregistrer l'utilisateur connecté
+        $this->session->set('utilisateur', [
             'id' => (int) $utilisateur['id'],
             'nom' => $utilisateur['nom'],
             'email' => $utilisateur['email'],
             'role' => $utilisateur['role']
-        ]
-    ], 200);
-}
-public function me(): void
-{
-    $utilisateur = $this->session->get('utilisateur');
+        ]);
 
-    if (!$utilisateur) {
+        $this->session->commit();
+
         $this->app->json([
-            'erreur' => 'Vous devez être connecté.'
-        ], 401);
-        return;
+            'message' => 'Connexion réussie.',
+            'utilisateur' => [
+                'id' => (int) $utilisateur['id'],
+                'nom' => $utilisateur['nom'],
+                'email' => $utilisateur['email'],
+                'role' => $utilisateur['role']
+            ]
+        ], 200);
     }
+    public function me(): void
+    {
+        $utilisateur = $this->session->get('utilisateur');
 
-    $this->app->json([
-        'utilisateur' => $utilisateur
-    ], 200);
-}
-public function logout(): void
-{
-    $this->session->delete('nouvel_inscrit');
-    $this->session->clear();
-    $this->session->commit();
+        if (!$utilisateur) {
+            $this->app->json([
+                'erreur' => 'Vous devez être connecté.'
+            ], 401);
+            return;
+        }
 
-    $this->app->json([
-        'message' => 'Déconnexion réussie.'
-    ], 200);
-}
+        $this->app->json([
+            'utilisateur' => $utilisateur
+        ], 200);
+    }
+    public function logout(): void
+    {
+        $this->session->delete('nouvel_inscrit');
+        $this->session->clear();
+        $this->session->commit();
+
+        $this->app->json([
+            'message' => 'Déconnexion réussie.'
+        ], 200);
+    }
 }

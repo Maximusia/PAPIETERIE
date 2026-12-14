@@ -1,0 +1,27 @@
+﻿{% extends "layout.twig" %}
+
+{% block title %}Compte introuvable{% endblock %}
+
+{% block body %}
+    <section class="panel" style="max-width: 650px; margin: 60px auto; text-align: center; padding: 40px;">
+        <div style="font-size: 64px; margin-bottom: 16px;">🔎</div>
+
+        <h1 style="font-size: 48px; color: var(--danger); margin-bottom: 8px;">
+            401
+        </h1>
+
+        <h2>Connexion impossible</h2>
+
+        <p>
+            Adresse e-mail ou mot de passe incorrect.
+        </p>
+
+        <p style="color: var(--muted);">
+            Vérifiez vos identifiants puis réessayez.
+        </p>
+
+        <a href="{{ base_url }}connexion" class="btn btn-primary">
+            Retour à la connexion
+        </a>
+    </section>
+{% endblock %}
