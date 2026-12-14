@@ -44,7 +44,7 @@ class LivrePageController
             $sessionToken === '' ||
             !hash_equals($sessionToken, $token)
         ) {
-            $this->app->halt(403, 'RequÃªte non autorisÃ©e.');
+            $this->app->halt(403, 'Requête non autorisée.');
             exit;
         }
     }
